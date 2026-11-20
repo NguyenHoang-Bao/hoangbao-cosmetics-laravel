@@ -1,58 +1,163 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# 💄 Hoàng Bảo Cosmetics
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+Website bán mỹ phẩm xây dựng bằng Laravel, gồm 3 phân hệ **Khách hàng / Nhân viên / Quản trị (Admin)** với giao diện và phân quyền riêng.
+Điểm nhấn của dự án là **quy trình xử lý đơn hàng gắn chặt với tồn kho**: duyệt đơn thì trừ kho, hủy đơn đã duyệt thì hoàn kho, tất cả chạy trong transaction để không bị âm kho hay trừ trùng.
 
-## About Laravel
+![PHP](https://img.shields.io/badge/PHP-8.3-777BB4?logo=php&logoColor=white)
+![Laravel](https://img.shields.io/badge/Laravel-13-FF2D20?logo=laravel&logoColor=white)
+![MySQL](https://img.shields.io/badge/MySQL-8-4479A1?logo=mysql&logoColor=white)
+![Bootstrap](https://img.shields.io/badge/Bootstrap-5-7952B3?logo=bootstrap&logoColor=white)
+![Tests](https://img.shields.io/badge/tests-12%20passing-brightgreen)
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+## 📸 Ảnh chụp màn hình
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+<!--
+Bỏ comment và thay bằng ảnh thật sau khi chụp (đặt trong docs/screenshots/):
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+| Trang chủ | Giỏ hàng & thanh toán |
+|---|---|
+| ![Trang chủ](docs/screenshots/home.png) | ![Thanh toán](docs/screenshots/checkout.png) |
 
-## Learning Laravel
+| Xử lý đơn (Nhân viên) | Dashboard (Admin) |
+|---|---|
+| ![Xử lý đơn](docs/screenshots/staff-order.png) | ![Dashboard Admin](docs/screenshots/admin-dashboard.png) |
+-->
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
+_Đang cập nhật — ảnh sẽ được thêm vào thư mục `docs/screenshots/`._
 
-In addition, [Laracasts](https://laracasts.com) contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+## ✨ Tính năng
 
-You can also watch bite-sized lessons with real-world projects on [Laravel Learn](https://laravel.com/learn), where you will be guided through building a Laravel application from scratch while learning PHP fundamentals.
+### 🛍️ Khách hàng (`routes/customer.php`)
+- Trang chủ, danh sách sản phẩm với **tìm kiếm, lọc theo danh mục / thương hiệu / mức giá / khuyến mãi, sắp xếp**; trang chi tiết sản phẩm.
+- **Giỏ hàng lưu trong Session** (thêm / sửa số lượng / xóa / xóa hết), không bắt buộc đăng nhập.
+- **Đặt hàng** (cả khách vãng lai): kiểm tra tồn kho tại thời điểm đặt, thanh toán COD hoặc chuyển khoản; trang đặt hàng thành công.
+- **Tra cứu đơn**: đã đăng nhập xem lịch sử đơn; chưa đăng nhập tra theo mã đơn + SĐT.
+- **Tự hủy đơn** khi đơn còn "Chờ xác nhận" (chưa bị trừ kho).
+- Đăng ký / đăng nhập, quản lý hồ sơ cá nhân & đổi mật khẩu.
+- Trang giới thiệu và form liên hệ (gửi vào hòm thư Admin).
 
-## Agentic Development
+### 🧑‍💼 Nhân viên (`routes/staff.php`)
+- **Dashboard**: số đơn theo trạng thái, đơn hôm nay, đơn chờ xác nhận, cảnh báo hàng sắp hết / hết hàng, phiếu nhập gần đây.
+- **Xử lý đơn hàng**: lọc theo trạng thái, tìm theo mã đơn / tên / SĐT, lọc theo ngày; duyệt đơn (trừ kho), chuyển trạng thái, hủy kèm lý do (hoàn kho nếu đã duyệt).
+- **In hóa đơn PDF** (dompdf) cho đơn đã duyệt, có thể xem trực tiếp hoặc tải về.
+- **Theo dõi tồn kho**: tìm kiếm, lọc hàng sắp hết (< 5) / hết hàng, sắp xếp theo tồn.
+- **Phiếu nhập kho**: chọn nhà cung cấp, nhập nhiều sản phẩm một phiếu, tự cộng tồn kho trong transaction.
 
-Laravel's predictable structure and conventions make it ideal for AI coding agents like Claude Code, Cursor, and GitHub Copilot. Install [Laravel Boost](https://laravel.com/docs/ai) to supercharge your AI workflow:
+### 🛠️ Quản trị – Admin (`routes/admin.php`)
+- **Dashboard**: doanh thu (đơn hoàn thành), thống kê đơn / sản phẩm / tồn kho / khách hàng / nhân viên / liên hệ chưa đọc, đơn mới và sản phẩm sắp hết.
+- **CRUD Danh mục, Thương hiệu** (có upload logo), **Sản phẩm** (upload ảnh, tự sinh slug không trùng, không xóa được sản phẩm đã có đơn).
+- **Quản lý đơn hàng**: xem chi tiết, lọc / tìm kiếm, cập nhật trạng thái theo đúng quy trình và **dùng chung logic trừ / hoàn kho với Nhân viên**.
+- **Quản lý người dùng**: CRUD tài khoản, **tạo tài khoản Nhân viên**, khóa / mở khóa tài khoản (không khóa / xóa được admin, không xóa khách đã có đơn).
+- **Hòm thư liên hệ**: xem, đánh dấu đã đọc / đã trả lời, xóa.
 
-```bash
-composer require laravel/boost --dev
+## 🔧 Điểm kỹ thuật
 
-php artisan boost:install
+| Chủ đề | Cách triển khai |
+|---|---|
+| Transaction + khóa dòng | `OrderService::changeStatus()` chạy trong `DB::transaction`, dùng `lockForUpdate()` trên dòng đơn hàng và từng sản phẩm để tránh 2 người cùng xử lý 1 đơn / cùng trừ 1 sản phẩm. |
+| Chống trừ kho âm | Khi duyệt đơn, kiểm tra `stock >= quantity` **sau khi khóa**; thiếu hàng thì ném `RuntimeException` (rollback toàn bộ), controller hiển thị thông báo lỗi. |
+| Kiểm tra lại sau khi khóa | Transition được kiểm tra lần 2 bên trong transaction, tránh ghi đè khi trạng thái vừa bị người khác đổi. |
+| Logic dùng chung | `App\Services\OrderService` là nơi **duy nhất** trừ / hoàn kho, được cả `Admin\OrderController` và `Staff\OrderController` gọi. `Order::nextStatuses()` cũng lấy từ service. |
+| Bảng chuyển trạng thái | Hằng `OrderService::TRANSITIONS` (bên dưới) vừa dùng để validate (`Rule::in`) vừa để vẽ nút trên giao diện. |
+| Eager loading | `with(['details.product.brand', 'user'])`, `withCount('details')`, `withSum(...)` để tránh N+1 ở danh sách / chi tiết / dashboard. |
+| Phân quyền | Middleware `CheckRole` (`role:admin`, `role:staff,admin`, `role:customer`): chưa đăng nhập → trang login; sai quyền → về trang chủ của role kèm thông báo; tài khoản bị khóa → đăng xuất ngay. |
+| Validation | Thông báo lỗi tiếng Việt, kiểm tra riêng cho SĐT (`^0\d{9}$`), email / SĐT duy nhất, upload ảnh. |
+
+Bảng `TRANSITIONS`:
+
+| Trạng thái hiện tại | Được chuyển tới |
+|---|---|
+| `pending` (Chờ xác nhận) | `processing`, `cancelled` |
+| `processing` (Đang xử lý) | `shipping`, `cancelled` |
+| `shipping` (Đang giao) | `completed`, `cancelled` |
+| `completed` (Hoàn thành) | — |
+| `cancelled` (Đã hủy) | — |
+
+## 🔄 Quy trình đơn hàng & tồn kho
+
+```mermaid
+stateDiagram-v2
+    [*] --> pending: Khách đặt hàng (chưa trừ kho)
+    pending --> processing: Duyệt đơn (kiểm tra & TRỪ kho)
+    pending --> cancelled: Hủy (chưa trừ kho nên không hoàn)
+    processing --> shipping: Giao cho vận chuyển
+    processing --> cancelled: Hủy (HOÀN kho)
+    shipping --> completed: Giao thành công
+    shipping --> cancelled: Hủy (HOÀN kho)
+    completed --> [*]
+    cancelled --> [*]
 ```
 
-Boost provides your agent 15+ tools and skills that help agents build Laravel applications while following best practices.
+## 🚀 Cài đặt
 
-## Contributing
+Yêu cầu: PHP 8.3+, Composer, MySQL.
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+```bash
+git clone https://github.com/hongp8002-dot/hongphuc-cosmetics-laravel.git
+cd hongphuc-cosmetics-laravel
+composer install
+cp .env.example .env
+php artisan key:generate
+```
 
-## Code of Conduct
+Tạo database MySQL (ví dụ `hoangbao_cosmetics`) rồi sửa các dòng sau trong `.env` (file mẫu mặc định dùng SQLite):
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+```env
+DB_CONNECTION=mysql
+DB_HOST=127.0.0.1
+DB_PORT=3306
+DB_DATABASE=hoangbao_cosmetics
+DB_USERNAME=root
+DB_PASSWORD=
+```
 
-## Security Vulnerabilities
+```bash
+php artisan migrate --seed
+php artisan serve
+```
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+Mở http://127.0.0.1:8000.
 
-## License
+### Tài khoản demo
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+Seeder (`database/seeders/DatabaseSeeder.php`) tạo sẵn:
+
+| Vai trò | Email | Mật khẩu |
+|---|---|---|
+| Admin | `admin@hoangbao.com` | `password` |
+| Khách hàng | `customer@hoangbao.com` | `password` |
+
+> Tài khoản **Nhân viên không có sẵn trong seeder**: đăng nhập Admin → *Người dùng* → *Thêm mới* và chọn vai trò `staff`.
+
+## ✅ Chạy test
+
+```bash
+php artisan test
+```
+
+Test dùng SQLite trong bộ nhớ (theo `phpunit.xml`) nên **không ảnh hưởng database MySQL thật**. Hiện có 12 test, bao phủ:
+
+- Phân quyền: khách / người sai quyền bị chuyển hướng khỏi `/admin`.
+- Toàn bộ trang Admin render được (dashboard, danh mục, thương hiệu, sản phẩm, đơn, người dùng, liên hệ).
+- CRUD sản phẩm: validation, upload ảnh, slug trùng, giá gốc < giá bán, không xóa sản phẩm đã có đơn.
+- CRUD danh mục / thương hiệu và các ràng buộc xóa.
+- Quản lý người dùng: tạo staff, khóa / mở khóa, bảo vệ tài khoản admin, giữ mật khẩu cũ khi sửa.
+- Quản lý liên hệ.
+- Luồng trạng thái đơn hàng hợp lệ / không hợp lệ.
+- **Kho**: duyệt đơn trừ kho; hủy sau khi duyệt hoàn kho và ghi lý do vào ghi chú; không duyệt được khi thiếu hàng (đơn giữ nguyên `pending`); phân hệ Staff dùng cùng logic kho với Admin.
+
+## 👥 Thành viên
+
+| Thành viên | Phân hệ phụ trách |
+|---|---|
+| Nguyệt & Bảo | Khách hàng |
+| Đức | Nhân viên |
+| Phúc | Quản trị (Admin) |
+
+<!-- TODO: tự in đậm tên của bạn trong bảng trên, ví dụ **Phúc** -->
+
+## 🗺️ Hướng phát triển
+
+- REST API với Laravel Sanctum cho ứng dụng mobile / SPA.
+- Thanh toán online qua VNPay / MoMo.
+- Gửi email xác nhận / cập nhật trạng thái đơn qua queue.
