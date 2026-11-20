@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Brand extends Model
 {
-    protected $fillable = ['name', 'logo_url'];
+    protected $fillable = ['name', 'slug', 'logo_url'];
 
     public function products(): HasMany
     {
