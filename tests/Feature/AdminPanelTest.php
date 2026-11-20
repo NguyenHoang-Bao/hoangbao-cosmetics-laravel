@@ -63,7 +63,10 @@ class AdminPanelTest extends TestCase
         $this->get('/admin')->assertRedirect(route('login'));
 
         $customer = User::where('role', 'customer')->first();
-        $this->actingAs($customer)->get('/admin')->assertForbidden();
+        // Middleware CheckRole chuyển người sai quyền về trang chủ của họ kèm thông báo lỗi (không trả 403)
+        $this->actingAs($customer)->get('/admin')
+            ->assertRedirect($customer->homeRoute())
+            ->assertSessionHas('error');
     }
 
     public function test_all_admin_pages_render(): void
@@ -113,12 +116,12 @@ class AdminPanelTest extends TestCase
 
         // Cập nhật
         $this->put(route('admin.products.update', $new), [
-            'name' => 'Son mới', 'category_id' => $this->category->id, 'price' => 150000,
+            'name' => 'Son mới', 'category_id' => $this->category->id, 'brand_id' => $this->brand->id, 'price' => 150000,
             'original_price' => 100000, 'stock' => 1, 'status' => 'inactive',
         ])->assertSessionHasErrors('original_price'); // giá gốc < giá bán
 
         $this->put(route('admin.products.update', $new), [
-            'name' => 'Son mới', 'category_id' => $this->category->id, 'price' => 150000,
+            'name' => 'Son mới', 'category_id' => $this->category->id, 'brand_id' => $this->brand->id, 'price' => 150000,
             'stock' => 1, 'status' => 'inactive',
         ])->assertSessionHasNoErrors();
         $this->assertSame('son-moi', $new->fresh()->slug);
@@ -164,12 +167,61 @@ class AdminPanelTest extends TestCase
             $this->patch(route('admin.orders.updateStatus', $this->order), ['status' => $status])->assertSessionHasNoErrors();
         }
         $this->assertSame('completed', $this->order->fresh()->status);
+        $this->assertSame(1, $this->product->fresh()->stock); // duyệt đơn trừ kho: 3 - 2 = 1
 
         // Đã hoàn thành thì không đổi được nữa
         $this->patch(route('admin.orders.updateStatus', $this->order), ['status' => 'cancelled'])
             ->assertSessionHasErrors('status');
 
         $this->get(route('admin.dashboard'))->assertSee('500,000');
+    }
+
+    public function test_admin_cancel_after_approval_restores_stock(): void
+    {
+        $this->actingAs($this->admin);
+
+        $this->patch(route('admin.orders.updateStatus', $this->order), ['status' => 'processing'])
+            ->assertSessionHasNoErrors();
+        $this->assertSame(1, $this->product->fresh()->stock);
+
+        $this->patch(route('admin.orders.updateStatus', $this->order), [
+            'status' => 'cancelled', 'cancel_reason' => 'Khách đổi ý',
+        ])->assertSessionHasNoErrors();
+
+        $order = $this->order->fresh();
+        $this->assertSame('cancelled', $order->status);
+        $this->assertSame(3, $this->product->fresh()->stock); // hoàn kho
+        $this->assertStringContainsString('Khách đổi ý', $order->note);
+        $this->assertStringContainsString('Hủy bởi Admin', $order->note);
+    }
+
+    public function test_admin_cannot_approve_when_stock_is_insufficient(): void
+    {
+        $this->actingAs($this->admin);
+        $this->product->update(['stock' => 1]); // đơn cần 2
+
+        $this->patch(route('admin.orders.updateStatus', $this->order), ['status' => 'processing'])
+            ->assertSessionHas('error');
+
+        $this->assertSame('pending', $this->order->fresh()->status);
+        $this->assertSame(1, $this->product->fresh()->stock);
+    }
+
+    public function test_staff_approval_uses_same_stock_logic(): void
+    {
+        $staff = User::create([
+            'name' => 'Đức', 'username' => 'duc', 'email' => 'duc@test.vn',
+            'password' => '123456', 'role' => 'staff', 'status' => 'active',
+        ]);
+        $this->actingAs($staff);
+
+        $this->get(route('staff.orders.show', $this->order))->assertOk();
+
+        $this->patch(route('staff.orders.updateStatus', $this->order), ['status' => 'processing'])
+            ->assertSessionHas('success');
+
+        $this->assertSame('processing', $this->order->fresh()->status);
+        $this->assertSame(1, $this->product->fresh()->stock);
     }
 
     public function test_user_management(): void
