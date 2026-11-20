@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Order;
+use App\Services\OrderService;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 
@@ -43,20 +44,23 @@ class OrderController extends Controller
     }
 
     // Cập nhật trạng thái đơn hàng
-    public function updateStatus(Request $request, Order $order)
+    public function updateStatus(Request $request, Order $order, OrderService $service)
     {
-        // Chỉ cho phép chuyển sang các trạng thái hợp lệ theo quy trình (xem Order::STATUS_FLOW)
-        $request->validate([
-            'status' => ['required', Rule::in($order->nextStatuses())],
+        // Chỉ cho phép chuyển sang các trạng thái hợp lệ theo quy trình (xem OrderService::TRANSITIONS)
+        $validated = $request->validate([
+            'status'        => ['required', Rule::in($order->nextStatuses())],
+            'cancel_reason' => ['nullable', 'string', 'max:255'],
         ], [
             'status.required' => 'Vui lòng chọn trạng thái.',
             'status.in'       => 'Không thể chuyển đơn từ "' . $order->status_label . '" sang trạng thái này.',
         ]);
 
-        $order->update(['status' => $request->status]);
-
-        // LƯU Ý NHÓM: việc trừ kho / hoàn kho khi hủy đơn do phân hệ Staff (Đức) xử lý,
-        // Admin chỉ đổi trạng thái để tránh cộng/trừ kho 2 lần.
+        // Trừ kho khi duyệt / hoàn kho khi hủy được xử lý trong OrderService (dùng chung với Staff)
+        try {
+            $order = $service->changeStatus($order, $validated['status'], $request->user(), $validated['cancel_reason'] ?? null);
+        } catch (\RuntimeException $e) {
+            return back()->with('error', $e->getMessage());
+        }
 
         return redirect()->route('admin.orders.show', $order)
             ->with('success', 'Đã cập nhật trạng thái đơn ' . $order->order_code . ' thành "' . $order->status_label . '".');

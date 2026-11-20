@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Services\OrderService;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -81,17 +82,12 @@ class Order extends Model
     }
 
     /**
-     * Trả về các trạng thái tiếp theo hợp lệ từ trạng thái hiện tại.
-     * Admin dùng để hiển thị nút cập nhật trạng thái đơn hàng.
+     * Trả về MÃ các trạng thái tiếp theo hợp lệ từ trạng thái hiện tại
+     * (quy trình nằm trong OrderService::TRANSITIONS).
      */
     public function nextStatuses(): array
     {
-        return match ($this->status) {
-            'pending'    => ['processing' => 'Đang xử lý', 'cancelled' => 'Đã hủy'],
-            'processing' => ['shipping'   => 'Đang giao hàng', 'cancelled' => 'Đã hủy'],
-            'shipping'   => ['completed'  => 'Hoàn thành'],
-            default      => [],
-        };
+        return OrderService::nextStatuses($this->status);
     }
 
     /**
