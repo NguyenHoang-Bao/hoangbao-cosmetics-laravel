@@ -3,6 +3,8 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\StoreProductRequest;
+use App\Http\Requests\UpdateProductRequest;
 use App\Models\Brand;
 use App\Models\Category;
 use App\Models\Product;
@@ -68,9 +70,10 @@ class ProductController extends Controller
     }
 
     // Lưu sản phẩm mới
-    public function store(Request $request)
+    public function store(StoreProductRequest $request)
     {
-        $data = $this->validateProduct($request);
+        // Dữ liệu đã được Form Request kiểm tra xong trước khi vào đến đây
+        $data = $request->validated();
 
         $data['slug'] = $this->makeUniqueSlug($data['name']);
         $data['original_price'] = $data['original_price'] ?? $data['price'];
@@ -110,9 +113,9 @@ class ProductController extends Controller
     }
 
     // Cập nhật sản phẩm
-    public function update(Request $request, Product $product)
+    public function update(UpdateProductRequest $request, Product $product)
     {
-        $data = $this->validateProduct($request);
+        $data = $request->validated();
 
         // Đổi tên thì tạo lại slug
         if ($data['name'] !== $product->name) {
@@ -152,45 +155,6 @@ class ProductController extends Controller
     }
 
     // ================== HÀM PHỤ ==================
-
-    // Validation dùng chung cho store & update (validate ở backend)
-    private function validateProduct(Request $request): array
-    {
-        return $request->validate([
-            'name'           => 'required|string|max:255',
-            'category_id'    => 'required|exists:categories,id',
-            'brand_id'       => 'required|exists:brands,id',
-            'price'          => 'required|numeric|min:1000',
-            'original_price' => 'nullable|numeric|gte:price',
-            'stock'          => 'required|integer|min:0',
-            'status'         => 'required|in:active,inactive',
-            'description'    => 'nullable|string',
-            'usage'          => 'nullable|string',
-            'ingredients'    => 'nullable|string',
-            'thumbnail'      => 'nullable|image|mimes:jpg,jpeg,png,webp|max:5120',
-            'thumbnail_url'  => 'nullable|string|max:255',
-        ], [
-            'name.required'        => 'Tên sản phẩm không được để trống.',
-            'name.max'             => 'Tên sản phẩm tối đa 255 ký tự.',
-            'category_id.required' => 'Vui lòng chọn danh mục.',
-            'category_id.exists'   => 'Danh mục không hợp lệ.',
-            'brand_id.required'    => 'Vui lòng chọn thương hiệu.',
-            'brand_id.exists'      => 'Thương hiệu không hợp lệ.',
-            'price.required'       => 'Vui lòng nhập giá bán.',
-            'price.numeric'        => 'Giá bán phải là số.',
-            'price.min'            => 'Giá bán tối thiểu 1.000 đ.',
-            'original_price.numeric' => 'Giá gốc phải là số.',
-            'original_price.gte'   => 'Giá gốc phải lớn hơn hoặc bằng giá bán.',
-            'stock.required'       => 'Vui lòng nhập số lượng tồn kho.',
-            'stock.integer'        => 'Tồn kho phải là số nguyên.',
-            'stock.min'            => 'Tồn kho không được âm.',
-            'status.required'      => 'Vui lòng chọn trạng thái.',
-            'status.in'            => 'Trạng thái không hợp lệ.',
-            'thumbnail.image'      => 'File tải lên phải là hình ảnh.',
-            'thumbnail.mimes'      => 'Ảnh chỉ chấp nhận jpg, jpeg, png, webp.',
-            'thumbnail.max'        => 'Ảnh tối đa 2MB.',
-        ]);
-    }
 
     // Tạo slug không trùng: "son-kem-li", nếu trùng thì "son-kem-li-2", "son-kem-li-3"...
     private function makeUniqueSlug(string $name, ?int $ignoreId = null): string

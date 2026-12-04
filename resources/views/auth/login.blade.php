@@ -61,4 +61,6 @@
         <button type="submit" class="w-100 hb-bg-rose-500 hb-hover-bg-rose-600 text-white hb-font-bold hb-py-3 text-uppercase hb-tracking-wider hb-transition-colors hb-cursor-pointer d-flex align-items-center justify-content-center gap-2 border-0">Đăng Nhập</button>
         <div class="text-center hb-mt-6 hb-text-sm hb-text-gray-500">Chưa có tài khoản? <a class="hb-text-rose-500 fw-semibold hb-hover-text-rose-700 hb-transition-colors hb-ml-1" href="{{ route('register') }}">Đăng ký ngay</a></div>
     </form>
+
+    @include('auth._social')
 @endsection

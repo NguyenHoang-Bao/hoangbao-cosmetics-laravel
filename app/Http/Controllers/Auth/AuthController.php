@@ -118,7 +118,7 @@ class AuthController extends Controller
     }
 
     /** username lấy từ phần trước @ của email, trùng thì thêm số */
-    private function makeUsername(string $email): string
+    protected function makeUsername(string $email): string
     {
         $base = Str::slug(Str::before($email, '@'), '_') ?: 'khach';
         $username = $base;

@@ -2,17 +2,30 @@
 
 namespace App\Http\Controllers;
 
+use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Str;
 
 abstract class Controller
 {
+    use AuthorizesRequests; // cho phép gọi $this->authorize() trong Controller
+
     /**
      * Lưu file ảnh upload vào thư mục public/{$dir} và trả về đường dẫn tương đối để lưu DB.
      * Ví dụ: uploadImage($request->file('thumbnail'), 'uploads/products')
      *        => "uploads/products/1729312345_son-kem.jpg"
      * Lưu thẳng trong public/ nên không cần chạy php artisan storage:link.
+     *
+     * Khác với cách trong tài liệu môn học:
+     *   - Tài liệu: $file->store('products', 'public') lưu vào storage/app/public/products,
+     *     phải chạy php artisan storage:link để tạo liên kết public/storage, hiển thị bằng
+     *     asset('storage/' . $path). Tên file do Laravel tự sinh ngẫu nhiên.
+     *   - Project: $file->move(public_path(...)) chép thẳng vào public/uploads, trình duyệt
+     *     truy cập được ngay, hiển thị bằng asset($path). Tên file = thời gian + tên gốc dạng slug.
+     * Nhóm chọn cách này vì chạy trên máy khác không cần thêm bước storage:link (symlink trên
+     * Windows hay lỗi quyền) và đường dẫn ảnh cũ trong DB đang theo dạng "uploads/...".
+     * Đổi lại: file upload nằm chung với mã nguồn công khai, nên bắt buộc validate image + mimes.
      */
     protected function uploadImage(UploadedFile $file, string $dir): string
     {

@@ -94,7 +94,7 @@
                  onerror="this.onerror=null;this.src='{{ \App\Models\Product::PLACEHOLDER_IMAGE }}'">
 
             <x-input name="thumbnail" label="Upload ảnh" type="file" accept="image/*"
-                     help="jpg, jpeg, png, webp - tối đa 5MB." />
+                     help="jpg, jpeg, png, webp - tối đa 2MB." />
 
             <x-input name="thumbnail_url" label="Hoặc đường dẫn ảnh" class="form-control-sm"
                      :value="$product->thumbnail ?? ''" placeholder="https://... hoặc đường dẫn Cloudinary"

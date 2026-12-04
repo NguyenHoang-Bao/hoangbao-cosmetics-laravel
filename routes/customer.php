@@ -39,8 +39,11 @@ Route::get('/order-tracking/lookup', [OrderHistoryController::class, 'lookup'])-
 
 // Chỉ khách hàng đã đăng nhập
 Route::middleware(['auth', 'role:customer'])->group(function () {
-    Route::get('/orders/{order:order_code}', [OrderHistoryController::class, 'show'])->name('orders.show');
-    Route::patch('/orders/{order:order_code}/cancel', [OrderHistoryController::class, 'cancel'])->name('orders.cancel');
+    // can:view,order -> gọi OrderPolicy::view với model lấy từ tham số {order}
+    Route::get('/orders/{order:order_code}', [OrderHistoryController::class, 'show'])
+        ->middleware('can:view,order')->name('orders.show');
+    Route::patch('/orders/{order:order_code}/cancel', [OrderHistoryController::class, 'cancel'])
+        ->middleware('can:cancel,order')->name('orders.cancel');
 
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile');
     Route::put('/profile', [ProfileController::class, 'update'])->name('profile.update');

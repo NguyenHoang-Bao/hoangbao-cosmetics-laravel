@@ -61,9 +61,11 @@
                                         @if($user->isStaff() || $user->isAdmin())
                                             <li><a href="{{ route('staff.dashboard') }}" class="d-block hb-px-3 hb-py-2 text-danger fw-bold hb-hover-bg-rose-50 hb-rounded-md hb-transition-colors">Khu vực Nhân viên</a></li>
                                         @endif
-                                        @if($user->isAdmin() && Route::has('admin.dashboard'))
-                                            <li><a href="{{ route('admin.dashboard') }}" class="d-block hb-px-3 hb-py-2 text-danger fw-bold hb-hover-bg-rose-50 hb-rounded-md hb-transition-colors">Trang Quản Trị (Admin)</a></li>
-                                        @endif
+                                        @can('admin')
+                                            @if(Route::has('admin.dashboard'))
+                                                <li><a href="{{ route('admin.dashboard') }}" class="d-block hb-px-3 hb-py-2 text-danger fw-bold hb-hover-bg-rose-50 hb-rounded-md hb-transition-colors">Trang Quản Trị (Admin)</a></li>
+                                            @endif
+                                        @endcan
                                         <li class="hb-border-t hb-border-gray-100 pt-1">
                                             <form action="{{ route('logout') }}" method="POST" class="m-0">
                                                 @csrf

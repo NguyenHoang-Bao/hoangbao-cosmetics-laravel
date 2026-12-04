@@ -61,7 +61,7 @@ class OrderHistoryController extends Controller
 
     public function show(Order $order)
     {
-        abort_unless($order->user_id === auth()->id(), 404);
+        $this->authorize('view', $order); // OrderPolicy::view, không đạt -> 403
 
         $order->load('details.product.brand');
 
@@ -71,11 +71,8 @@ class OrderHistoryController extends Controller
     /** Khách tự hủy đơn khi còn "Chờ xác nhận" (chưa trừ kho nên không phải hoàn kho) */
     public function cancel(Request $request, Order $order)
     {
-        abort_unless($order->user_id === auth()->id(), 404);
-
-        if (!$order->can_cancel) {
-            return back()->with('error', 'Đơn hàng đã được cửa hàng xử lý, không thể tự hủy. Vui lòng liên hệ hotline.');
-        }
+        // OrderPolicy::cancel: phải là chủ đơn VÀ đơn còn "Chờ xác nhận", không đạt -> 403
+        $this->authorize('cancel', $order);
 
         $reason = trim((string) $request->input('cancel_reason'));
         $line = '[Khách hủy đơn - ' . now()->format('d/m/Y H:i') . ']' . ($reason ? ' Lý do: ' . $reason : '');

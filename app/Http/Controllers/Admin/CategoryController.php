@@ -3,6 +3,8 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\StoreCategoryRequest;
+use App\Http\Requests\UpdateCategoryRequest;
 use App\Models\Category;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
@@ -34,21 +36,15 @@ class CategoryController extends Controller
     }
 
     // Lưu danh mục mới vào database
-    public function store(Request $request)
+    public function store(StoreCategoryRequest $request)
     {
-        $request->validate([
-            'name'   => 'required|string|max:255|unique:categories,name',
-            'status' => 'required|in:active,inactive',
-        ], [
-            'name.required' => 'Tên danh mục không được để trống.',
-            'name.unique'   => 'Tên danh mục đã tồn tại.',
-            'status.required' => 'Vui lòng chọn trạng thái.',
-        ]);
+        // Dữ liệu đã được Form Request kiểm tra xong trước khi vào đến đây
+        $data = $request->validated();
 
         Category::create([
-            'name'   => $request->name,
-            'slug'   => Str::slug($request->name),
-            'status' => $request->status,
+            'name'   => $data['name'],
+            'slug'   => Str::slug($data['name']),
+            'status' => $data['status'],
         ]);
 
         return redirect()->route('admin.categories.index')
@@ -62,21 +58,14 @@ class CategoryController extends Controller
     }
 
     // Cập nhật danh mục
-    public function update(Request $request, Category $category)
+    public function update(UpdateCategoryRequest $request, Category $category)
     {
-        $request->validate([
-            'name'   => 'required|string|max:255|unique:categories,name,' . $category->id,
-            'status' => 'required|in:active,inactive',
-        ], [
-            'name.required' => 'Tên danh mục không được để trống.',
-            'name.unique'   => 'Tên danh mục đã tồn tại.',
-            'status.required' => 'Vui lòng chọn trạng thái.',
-        ]);
+        $data = $request->validated();
 
         $category->update([
-            'name'   => $request->name,
-            'slug'   => Str::slug($request->name),
-            'status' => $request->status,
+            'name'   => $data['name'],
+            'slug'   => Str::slug($data['name']),
+            'status' => $data['status'],
         ]);
 
         return redirect()->route('admin.categories.index')

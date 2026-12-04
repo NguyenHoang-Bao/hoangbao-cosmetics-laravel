@@ -80,13 +80,15 @@
                         <div class="mb-2"><span class="hb-text-gray-500">Ghi chú:</span> <span class="hb-whitespace-pre-line">{{ $order->note }}</span></div>
                     @endif
 
-                    @if(!$guest && $order->can_cancel)
-                        <form action="{{ route('orders.cancel', $order) }}" method="POST" class="mt-3 pt-3 border-top" onsubmit="return confirm('Bạn chắc chắn muốn hủy đơn {{ $order->order_code }}?')">
-                            @csrf @method('PATCH')
-                            <label class="hb-label" for="cancel_reason">Lý do hủy (không bắt buộc)</label>
-                            <input id="cancel_reason" name="cancel_reason" class="hb-field mb-2" placeholder="VD: Đặt nhầm sản phẩm">
-                            <button type="submit" class="hb-btn hb-btn-outline w-100 text-danger">Hủy đơn hàng</button>
-                        </form>
+                    @if(!$guest)
+                        @can('cancel', $order)
+                            <form action="{{ route('orders.cancel', $order) }}" method="POST" class="mt-3 pt-3 border-top" onsubmit="return confirm('Bạn chắc chắn muốn hủy đơn {{ $order->order_code }}?')">
+                                @csrf @method('PATCH')
+                                <label class="hb-label" for="cancel_reason">Lý do hủy (không bắt buộc)</label>
+                                <input id="cancel_reason" name="cancel_reason" class="hb-field mb-2" placeholder="VD: Đặt nhầm sản phẩm">
+                                <button type="submit" class="hb-btn hb-btn-outline w-100 text-danger">Hủy đơn hàng</button>
+                            </form>
+                        @endcan
                     @endif
                 </div>
                 <a href="{{ route('orders.history') }}" class="d-inline-flex align-items-center gap-1 hb-text-sm fw-semibold hb-text-gray-600 hb-hover-text-rose-600 mt-3"><i data-icon="ArrowLeft" data-size="16"></i> {{ $guest ? 'Tra cứu đơn khác' : 'Quay lại danh sách đơn' }}</a>

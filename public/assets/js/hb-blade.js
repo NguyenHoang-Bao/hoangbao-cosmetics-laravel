@@ -284,4 +284,28 @@ const POLICIES = {
       if (b.hasAttribute('data-submit') && u && u.form) u.form.submit();
     });
   });
+
+  /* ---------- 13. Nút Google / Facebook chưa cấu hình (là <button>): chỉ hiện thông báo. Đã cấu hình thì là link <a> ---------- */
+  $$('button[data-social]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      let wrap = $('.hb-flash-wrap');
+      if (!wrap) {
+        wrap = document.createElement('div');
+        wrap.className = 'hb-flash-wrap';
+        document.body.appendChild(wrap);
+      }
+      const old = $('[data-social-notice]', wrap);
+      if (old) old.remove(); // bấm nhiều lần không chồng thông báo
+
+      const el = document.createElement('div');
+      el.className = 'hb-flash hb-flash-error';
+      el.setAttribute('role', 'status');
+      el.setAttribute('data-social-notice', '');
+      el.innerHTML = icon('AlertCircle', 18) + '<span>Tính năng đang phát triển</span>' +
+        '<button type="button" aria-label="Đóng">' + icon('X', 16) + '</button>';
+      el.querySelector('button').addEventListener('click', () => el.remove());
+      wrap.appendChild(el);
+      setTimeout(() => el.remove(), 4500);
+    });
+  });
 })();

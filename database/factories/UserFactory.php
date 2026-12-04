@@ -21,7 +21,7 @@ class UserFactory extends Factory
             'username'       => fake()->unique()->userName(),
             'email'          => fake()->unique()->safeEmail(),
             'password'       => static::$password ??= Hash::make('password'),
-            'phone'          => fake()->optional()->phoneNumber(),
+            'phone'          => fake()->optional()->numerify('09########'), // cột phone tối đa 20 ký tự
             'role'           => 'customer',
             'status'         => 'active',
             'remember_token' => Str::random(10),

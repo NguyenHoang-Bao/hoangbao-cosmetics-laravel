@@ -36,4 +36,6 @@
         <button type="submit" class="w-100 hb-bg-rose-500 hb-hover-bg-rose-600 text-white hb-font-bold hb-py-2_5 text-uppercase hb-tracking-wider hb-transition-colors hb-mt-6 d-flex justify-content-center align-items-center gap-2 hb-cursor-pointer hb-text-sm border-0">Đăng Ký</button>
         <div class="text-center hb-mt-3 hb-text-xs hb-sm-text-sm hb-text-gray-500">Đã có tài khoản? <a class="hb-text-rose-500 fw-semibold hb-hover-text-rose-700 hb-transition-colors hb-ml-1" href="{{ route('login') }}">Đăng nhập</a></div>
     </form>
+
+    @include('auth._social')
 @endsection
