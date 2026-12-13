@@ -48,11 +48,16 @@ jobs:
           php artisan key:generate
 
       - name: Verify Laravel production caches
+        env:
+          CACHE_STORE: array
+          SESSION_DRIVER: array
         run: |
           php artisan config:cache
           php artisan route:cache
           php artisan view:cache
-          php artisan optimize:clear
+          php artisan config:clear
+          php artisan route:clear
+          php artisan view:clear
 
       - name: Run PHPUnit Test Suite
         run: php artisan test
