@@ -5,9 +5,11 @@
         @if($product->discount_percent > 0)
             <span class="position-absolute hb-top-2_5 hb-right-2_5 hb-bg-rose-500 text-white hb-text-11px hb-font-extrabold hb-px-2 hb-py-0_5 rounded-pill hb-shadow-md hb-z-10">-{{ $product->discount_percent }}%</span>
         @endif
-        @unless($product->in_stock)
+        @if($product->active_promotion)
+            <span class="position-absolute hb-top-2_5 hb-left-2_5 bg-warning text-dark hb-text-10px hb-font-extrabold hb-px-2 hb-py-0_5 rounded-pill hb-shadow-sm hb-z-10">SALE</span>
+        @elseif(!$product->in_stock)
             <span class="position-absolute hb-top-2_5 hb-left-2_5 bg-dark text-white hb-text-11px hb-font-bold hb-px-2 hb-py-0_5 rounded-pill hb-z-10">Hết hàng</span>
-        @endunless
+        @endif
     </div>
     <div class="p-3 hb-flex-1 d-flex flex-column">
         @if($product->brand)
@@ -15,9 +17,9 @@
         @endif
         <h3 class="hb-font-bold hb-text-gray-900 hb-mb-2 text-truncate hb-text-sm text-uppercase hb-tracking-wide" title="{{ $product->name }}">{{ $product->name }}</h3>
         <div class="d-flex align-items-baseline gap-2 hb-mb-4 flex-wrap">
-            <span class="hb-text-rose-600 hb-font-extrabold hb-text-lg">{{ number_format($product->price, 0, ',', '.') }}₫</span>
+            <span class="hb-text-rose-600 hb-font-extrabold hb-text-lg">{{ number_format($product->final_price, 0, ',', '.') }}₫</span>
             @if($product->on_sale)
-                <span class="hb-text-gray-400 text-decoration-line-through hb-text-xs fw-medium">{{ number_format($product->original_price, 0, ',', '.') }}₫</span>
+                <span class="hb-text-gray-400 text-decoration-line-through hb-text-xs fw-medium">{{ number_format($product->display_original_price, 0, ',', '.') }}₫</span>
             @endif
         </div>
         @if($product->in_stock)

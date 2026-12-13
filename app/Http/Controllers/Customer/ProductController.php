@@ -6,7 +6,10 @@ use App\Http\Controllers\Controller;
 use App\Models\Brand;
 use App\Models\Category;
 use App\Models\Product;
+use App\Models\Promotion;
+use App\Services\PromotionService;
 use Illuminate\Http\Request;
+use Illuminate\Pagination\LengthAwarePaginator;
 
 class ProductController extends Controller
 {
@@ -34,18 +37,21 @@ class ProductController extends Controller
      *   ?sale=1               chỉ sản phẩm đang giảm giá
      *   ?sort=price-asc       sắp xếp
      */
-    public function index(Request $request)
+    public function index(Request $request, PromotionService $promotionService)
     {
-        $keyword  = trim((string) $request->query('q'));
-        $category = $request->filled('category')
+        $keyword   = trim((string) $request->query('q'));
+        $category  = $request->filled('category')
             ? Category::active()->where('slug', $request->query('category'))->first()
             : null;
-        $brand    = $request->filled('brand') ? Brand::find($request->query('brand')) : null;
-        $price    = array_key_exists($request->query('price'), self::PRICE_RANGES) ? $request->query('price') : null;
-        $sale     = $request->boolean('sale');
-        $sort     = array_key_exists($request->query('sort'), self::SORTS) ? $request->query('sort') : 'newest';
+        $brand     = $request->filled('brand') ? Brand::find($request->query('brand')) : null;
+        $promotion = $request->filled('promotion')
+            ? Promotion::running()->with(['category:id,name', 'brand:id,name'])->where('slug', $request->query('promotion'))->first()
+            : null;
+        $price     = array_key_exists($request->query('price'), self::PRICE_RANGES) ? $request->query('price') : null;
+        $sale      = $request->boolean('sale');
+        $sort      = array_key_exists($request->query('sort'), self::SORTS) ? $request->query('sort') : 'newest';
 
-        $products = Product::query()
+        $query = Product::query()
             ->with(['brand', 'category'])
             ->active()
             ->whereHas('category', fn ($q) => $q->active())
@@ -60,21 +66,69 @@ class ProductController extends Controller
             // Lọc danh mục & thương hiệu
             ->when($category, fn ($q) => $q->where('category_id', $category->id))
             ->when($brand, fn ($q) => $q->where('brand_id', $brand->id))
-            // Lọc giá
-            ->when($price, function ($q) use ($price) {
-                $range = self::PRICE_RANGES[$price];
-                if ($range['min'] !== null) $q->where('price', '>=', $range['min']);
-                if ($range['max'] !== null) $q->where('price', '<', $range['max']);
-            })
-            ->when($sale, fn ($q) => $q->whereColumn('original_price', '>', 'price'))
-            // Sắp xếp
-            ->when($sort === 'newest', fn ($q) => $q->latest('id'))
-            ->when($sort === 'price-asc', fn ($q) => $q->orderBy('price'))
-            ->when($sort === 'price-desc', fn ($q) => $q->orderByDesc('price'))
-            ->when($sort === 'discount', fn ($q) => $q->orderByRaw('CASE WHEN original_price > 0 THEN (original_price - price) / original_price ELSE 0 END DESC'))
-            ->when($sort === 'name', fn ($q) => $q->orderBy('name'))
-            ->paginate(config('shop.per_page', 12))
-            ->withQueryString();
+            // Lọc theo đợt sale cụ thể (?promotion=slug)
+            ->when($promotion, fn ($q) => $promotionService->scopeForPromotion($q, $promotion))
+            ->when($sale && !$promotion, fn ($q) => $promotionService->scopeOnSale($q));
+
+        $perPage           = (int) config('shop.per_page', 12);
+        $hasRunningPromo   = $promotionService->runningPromotions()->isNotEmpty();
+        $needsDynamicPrice = $hasRunningPromo && ($price !== null || in_array($sort, ['price-asc', 'price-desc', 'discount'], true));
+
+        if ($needsDynamicPrice) {
+            // Khi có đợt sale đang chạy, lọc khoảng giá & sắp xếp theo giá cuối cùng sau khuyến mãi
+            $collection = $query->get();
+
+            if ($price !== null) {
+                $range      = self::PRICE_RANGES[$price];
+                $collection = $collection->filter(function (Product $p) use ($range) {
+                    $final = $p->final_price;
+                    if ($range['min'] !== null && $final < $range['min']) {
+                        return false;
+                    }
+                    if ($range['max'] !== null && $final >= $range['max']) {
+                        return false;
+                    }
+
+                    return true;
+                });
+            }
+
+            $collection = match ($sort) {
+                'price-asc'  => $collection->sortBy('final_price'),
+                'price-desc' => $collection->sortByDesc('final_price'),
+                'discount'   => $collection->sortByDesc('discount_percent'),
+                'name'       => $collection->sortBy('name'),
+                default      => $collection->sortByDesc('id'),
+            };
+
+            $collection = $collection->values();
+            $page       = LengthAwarePaginator::resolveCurrentPage();
+            $products   = (new LengthAwarePaginator(
+                $collection->forPage($page, $perPage)->values(),
+                $collection->count(),
+                $perPage,
+                $page,
+                ['path' => $request->url(), 'query' => $request->query()]
+            ));
+        } else {
+            $products = $query
+                ->when($price, function ($q) use ($price) {
+                    $range = self::PRICE_RANGES[$price];
+                    if ($range['min'] !== null) {
+                        $q->where('price', '>=', $range['min']);
+                    }
+                    if ($range['max'] !== null) {
+                        $q->where('price', '<', $range['max']);
+                    }
+                })
+                ->when($sort === 'newest', fn ($q) => $q->latest('id'))
+                ->when($sort === 'price-asc', fn ($q) => $q->orderBy('price'))
+                ->when($sort === 'price-desc', fn ($q) => $q->orderByDesc('price'))
+                ->when($sort === 'discount', fn ($q) => $q->orderByRaw('CASE WHEN original_price > 0 THEN (original_price - price) / original_price ELSE 0 END DESC'))
+                ->when($sort === 'name', fn ($q) => $q->orderBy('name'))
+                ->paginate($perPage)
+                ->withQueryString();
+        }
 
         // Sidebar: danh mục kèm số sản phẩm (đếm theo thương hiệu đang lọc)
         $categories = Category::active()
@@ -95,25 +149,26 @@ class ProductController extends Controller
             ->values();
 
         return view('customer.products.index', [
-            'products'    => $products,
-            'categories'  => $categories,
-            'brands'      => $brands,
-            'currentCat'  => $category,
-            'currentBrand'=> $brand,
-            'keyword'     => $keyword,
-            'price'       => $price,
-            'sale'        => $sale,
-            'sort'        => $sort,
-            'priceRanges' => self::PRICE_RANGES,
-            'sorts'       => self::SORTS,
+            'products'         => $products,
+            'categories'       => $categories,
+            'brands'           => $brands,
+            'currentCat'       => $category,
+            'currentBrand'     => $brand,
+            'currentPromotion' => $promotion,
+            'keyword'          => $keyword,
+            'price'            => $price,
+            'sale'             => $sale,
+            'sort'             => $sort,
+            'priceRanges'      => self::PRICE_RANGES,
+            'sorts'            => self::SORTS,
         ]);
     }
 
     public function show(Product $product)
     {
-        abort_if($product->status !== 'active', 404);
-
         $product->load(['brand', 'category']);
+
+        abort_if($product->status !== 'active' || $product->category?->status !== 'active', 404);
 
         // Sản phẩm liên quan: cùng danh mục, ưu tiên cùng thương hiệu
         $related = Product::active()

@@ -7,7 +7,6 @@ use App\Http\Requests\StoreCategoryRequest;
 use App\Http\Requests\UpdateCategoryRequest;
 use App\Models\Category;
 use Illuminate\Http\Request;
-use Illuminate\Support\Str;
 
 class CategoryController extends Controller
 {
@@ -43,7 +42,7 @@ class CategoryController extends Controller
 
         Category::create([
             'name'   => $data['name'],
-            'slug'   => Str::slug($data['name']),
+            'slug'   => $this->makeUniqueSlug(Category::class, $data['name'], null, 'danh-muc'),
             'status' => $data['status'],
         ]);
 
@@ -64,7 +63,9 @@ class CategoryController extends Controller
 
         $category->update([
             'name'   => $data['name'],
-            'slug'   => Str::slug($data['name']),
+            'slug'   => $data['name'] !== $category->name
+                ? $this->makeUniqueSlug(Category::class, $data['name'], $category->id, 'danh-muc')
+                : $category->slug,
             'status' => $data['status'],
         ]);
 

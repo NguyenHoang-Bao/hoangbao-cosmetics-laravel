@@ -25,6 +25,10 @@ class OrderPolicy
             return Response::deny();
         }
 
+        if ($order->isPaid()) {
+            return Response::deny('Đơn hàng đã được thanh toán, không thể tự hủy. Vui lòng liên hệ cửa hàng để hỗ trợ hoàn tiền.');
+        }
+
         return $order->can_cancel
             ? Response::allow()
             : Response::deny('Đơn hàng đã được cửa hàng xử lý, không thể tự hủy. Vui lòng liên hệ hotline.');

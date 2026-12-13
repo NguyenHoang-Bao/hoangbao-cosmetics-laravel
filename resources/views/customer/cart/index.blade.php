@@ -35,10 +35,13 @@
                                         <div class="hb-text-11px fw-semibold hb-text-gray-400 text-uppercase">{{ $item->product->brand->name }}</div>
                                     @endif
                                     <a href="{{ route('products.show', $item->product) }}" class="d-block fw-semibold hb-text-gray-900 hb-hover-text-rose-600 text-truncate">{{ $item->product->name }}</a>
-                                    <div class="hb-text-sm hb-text-rose-600 fw-bold mt-1">
-                                        {{ number_format($item->product->price, 0, ',', '.') }}₫
+                                    <div class="hb-text-sm hb-text-rose-600 fw-bold mt-1 d-flex align-items-center flex-wrap gap-2">
+                                        <span>{{ number_format($item->unit_price ?? $item->product->final_price, 0, ',', '.') }}₫</span>
                                         @if($item->product->on_sale)
-                                            <span class="hb-text-gray-400 text-decoration-line-through fw-normal hb-text-xs ms-1">{{ number_format($item->product->original_price, 0, ',', '.') }}₫</span>
+                                            <span class="hb-text-gray-400 text-decoration-line-through fw-normal hb-text-xs">{{ number_format($item->product->display_original_price, 0, ',', '.') }}₫</span>
+                                        @endif
+                                        @if(!empty($item->promotion))
+                                            <span class="badge bg-warning text-dark" style="font-size: 10px;">{{ $item->promotion->name }}</span>
                                         @endif
                                     </div>
                                     @if($item->quantity >= $item->product->stock)

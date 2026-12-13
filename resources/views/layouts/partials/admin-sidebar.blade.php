@@ -8,8 +8,11 @@
         ['route' => 'admin.dashboard',        'pattern' => 'admin.dashboard',    'icon' => 'bi-speedometer2', 'label' => 'Tổng quan'],
         ['route' => 'admin.categories.index', 'pattern' => 'admin.categories.*', 'icon' => 'bi-grid',         'label' => 'Danh mục'],
         ['route' => 'admin.brands.index',     'pattern' => 'admin.brands.*',     'icon' => 'bi-award',        'label' => 'Thương hiệu'],
-        ['route' => 'admin.products.index',   'pattern' => 'admin.products.*',   'icon' => 'bi-box-seam',     'label' => 'Sản phẩm'],
+        ['route' => 'admin.products.index',   'pattern' => 'admin.products.*',   'icon' => 'bi-box-seam',         'label' => 'Sản phẩm'],
+        ['route' => 'admin.promotions.index', 'pattern' => 'admin.promotions.*', 'icon' => 'bi-lightning-charge', 'label' => 'Đợt sale', 'badge' => $sidebarCounts['running_promotions'] ?? 0],
+        ['route' => 'admin.vouchers.index',   'pattern' => 'admin.vouchers.*',   'icon' => 'bi-ticket-perforated', 'label' => 'Mã giảm giá', 'badge' => $sidebarCounts['active_vouchers'] ?? 0],
         ['route' => 'admin.orders.index',     'pattern' => 'admin.orders.*',     'icon' => 'bi-receipt',      'label' => 'Đơn hàng',  'badge' => $sidebarCounts['pending_orders'] ?? 0],
+        ['route' => 'admin.transactions.index', 'pattern' => 'admin.transactions.*', 'icon' => 'bi-qr-code-scan', 'label' => 'Giao dịch SePay', 'badge' => $sidebarCounts['attention_transactions'] ?? 0],
         ['route' => 'admin.users.index',      'pattern' => 'admin.users.*',      'icon' => 'bi-people',       'label' => 'Tài khoản'],
         ['route' => 'admin.contacts.index',   'pattern' => 'admin.contacts.*',   'icon' => 'bi-envelope',     'label' => 'Liên hệ',   'badge' => $sidebarCounts['unread_contacts'] ?? 0],
     ];

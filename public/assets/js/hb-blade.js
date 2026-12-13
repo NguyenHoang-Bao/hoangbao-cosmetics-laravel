@@ -7,29 +7,27 @@
 
 const POLICIES = {
   warranty: {
-    title: 'Chính sách bảo hành',
+    title: 'Chính sách bảo hành & cam kết chính hãng',
     html: `
-      <p class="fw-bold hb-text-gray-800">1. Thời Gian Bảo Hành:</p>
+      <p class="fw-bold hb-text-gray-800">1. Cam Kết Chất Lượng Sản Phẩm:</p>
       <ul class="hb-list-disc hb-list-inside ps-3 hb-space-y-2">
-        <li><span class="fw-semibold">365 ngày</span> đối với tất cả sản phẩm quần áo (áo, quần).</li>
-        <li><span class="fw-semibold">180 ngày</span> đối với các sản phẩm phụ kiện (balo, túi xách, kính mắt, nón...).</li>
-        <li>Thời gian bảo hành được tính từ ngày mua hàng ghi trên hóa đơn.</li>
+        <li><span class="fw-semibold">100% chính hãng</span> đối với toàn bộ mỹ phẩm, dược mỹ phẩm và sản phẩm chăm sóc da tại Shop Cosmetics.</li>
+        <li>Hỗ trợ kiểm tra nguồn gốc, tem phụ tiếng Việt và hạn sử dụng rõ ràng trước khi nhận hàng.</li>
       </ul>
 
-      <p class="fw-bold hb-text-gray-800 pt-3">2. Điều Kiện Bảo Hành:</p>
+      <p class="fw-bold hb-text-gray-800 pt-3">2. Điều Kiện Hỗ Trợ Đổi Mới:</p>
       <ul class="hb-list-disc hb-list-inside ps-3 hb-space-y-2">
-        <li>Sản phẩm bị lỗi kỹ thuật do nhà sản xuất như: bung chỉ, hỏng khóa kéo, tuột cúc, lỗi hình in (bong tróc, nứt vỡ không do tác động bên ngoài).</li>
-        <li>Sản phẩm còn nguyên tem, mác và hóa đơn mua hàng.</li>
-        <li>Sản phẩm không bị hư hỏng do các yếu tố bên ngoài (giặt ủi sai cách, va quệt, tác động của hóa chất...).</li>
+        <li>Sản phẩm bị vỡ, móp méo, rò rỉ hoặc hỏng vòi pump trong quá trình vận chuyển.</li>
+        <li>Sản phẩm giao sai phân loại, sai dung tích hoặc sai màu so với đơn đặt hàng.</li>
+        <li>Có video quay lại quá trình mở hộp nguyên vẹn (Unbox) và còn hóa đơn / mã đơn hàng.</li>
       </ul>
 
-      <p class="fw-bold hb-text-gray-800 pt-3">3. Các Trường Hợp Không Được Bảo Hành:</p>
+      <p class="fw-bold hb-text-gray-800 pt-3">3. Trường Hợp Không Áp Dụng:</p>
       <ul class="hb-list-disc hb-list-inside ps-3 hb-space-y-2">
-        <li>Sản phẩm đã quá thời gian bảo hành.</li>
-        <li>Sản phẩm bị hư hỏng do người sử dụng: hao mòn tự nhiên, giặt tẩy sai quy cách, bị biến dạng do nhiệt độ cao.</li>
-        <li>Sản phẩm đã qua sửa chữa ở nơi khác không phải là cửa hàng của chúng tôi.</li>
+        <li>Sản phẩm đã mở seal, đã qua sử dụng hoặc bảo quản sai hướng dẫn (nhiệt độ cao, ánh nắng trực tiếp).</li>
+        <li>Quá thời hạn hỗ trợ 07 ngày kể từ ngày nhận hàng.</li>
       </ul>
-      <p class="pt-3 fst-italic">Để được hỗ trợ bảo hành, quý khách vui lòng mang sản phẩm và hóa đơn đến cửa hàng gần nhất hoặc liên hệ hotline <span class="fw-semibold">0359 490 221</span>.</p>`
+      <p class="pt-3 fst-italic">Cần hỗ trợ nhanh, quý khách vui lòng liên hệ hotline <span class="fw-semibold">0359 490 221</span> hoặc email <span class="fw-semibold">contact@shopcosmetics.vn</span>.</p>`
   },
   return: {
     title: 'Chính sách đổi trả',
@@ -39,7 +37,7 @@ const POLICIES = {
           <p class="fw-bold hb-text-gray-900 hb-mb-2">1. Thời Gian Đổi Trả:</p>
           <ul class="hb-list-disc hb-list-inside ps-2 hb-space-y-1">
             <li>
-              Hỗ trợ đổi trả trong vòng <span class="fw-semibold hb-text-gray-900">07 ngày</span> kể từ ngày nhận hàng.
+              Shop Cosmetics hỗ trợ 1 đổi 1 hoặc hoàn tiền trong vòng <span class="fw-semibold hb-text-gray-900">07 ngày</span> kể từ ngày nhận hàng.
             </li>
           </ul>
         </div>
@@ -47,26 +45,19 @@ const POLICIES = {
         <div>
           <p class="fw-bold hb-text-gray-900 hb-mb-2">2. Điều Kiện Đổi Trả:</p>
           <ul class="hb-list-disc hb-list-inside ps-2 hb-space-y-1">
-            <li>Sản phẩm phải còn nguyên vẹn, chưa qua sử dụng, giặt ủi.</li>
-            <li>Sản phẩm còn đầy đủ tem, mác, nhãn và bao bì gốc.</li>
-            <li>Sản phẩm không bị dơ bẩn, không có mùi lạ, không bị hư hỏng bởi các tác nhân bên ngoài.</li>
-            <li>Áp dụng đổi sang sản phẩm khác có giá trị bằng hoặc cao hơn (khách hàng bù phần chênh lệch).</li>
-            <li>Mỗi hóa đơn chỉ được hỗ trợ đổi hàng 1 lần duy nhất.</li>
+            <li>Sản phẩm còn nguyên seal, chưa qua sử dụng, còn đầy đủ tem nhãn và vỏ hộp gốc.</li>
+            <li>Áp dụng đổi trả miễn phí nếu sản phẩm bị lỗi từ nhà sản xuất, vỡ/chảy kem khi vận chuyển hoặc giao sai phân loại.</li>
+            <li>Vui lòng cung cấp mã đơn hàng và video mở hộp để được xử lý nhanh trong 24 giờ.</li>
           </ul>
         </div>
 
         <div>
-          <p class="fw-bold hb-text-gray-900 hb-mb-2">3. Các Trường Hợp Không Áp Dụng Đổi Trả:</p>
+          <p class="fw-bold hb-text-gray-900 hb-mb-2">3. Trường Hợp Không Áp Dụng Đổi Trả:</p>
           <ul class="hb-list-disc hb-list-inside ps-2 hb-space-y-1">
-            <li>Sản phẩm trong các chương trình giảm giá, khuyến mãi, thanh lý.</li>
-            <li>Sản phẩm đã quá thời gian đổi trả (quá 07 ngày).</li>
-            <li>Sản phẩm không đáp ứng đủ các điều kiện đổi trả ở mục 2.</li>
+            <li>Sản phẩm đã bóc seal, thử sản phẩm hoặc quá thời hạn 07 ngày.</li>
+            <li>Sản phẩm quà tặng kèm hoặc hàng hư hỏng do bảo quản không đúng cách.</li>
           </ul>
         </div>
-
-        <p class="pt-2 fst-italic hb-text-gray-600">
-          Chúng tôi không hỗ trợ trả hàng và hoàn tiền trong mọi trường hợp. Xin cảm ơn quý khách!
-        </p>
       </div>`
   },
   shipping: {
@@ -251,21 +242,26 @@ const POLICIES = {
     show(0);
   }
 
-  /* ---------- 10. Trang chủ: đồng hồ Flash sale ---------- */
-  if ($('#fs-days')) {
-    const end = new Date();
-    end.setDate(end.getDate() + 2);
-    end.setHours(23, 59, 59, 0);
-    const pad = n => String(n).padStart(2, '0');
-    const tick = function () {
-      const d = Math.max(0, end.getTime() - Date.now());
-      $('#fs-days').textContent = pad(Math.floor(d / 86400000));
-      $('#fs-hours').textContent = pad(Math.floor((d / 3600000) % 24));
-      $('#fs-minutes').textContent = pad(Math.floor((d / 60000) % 60));
-      $('#fs-seconds').textContent = pad(Math.floor((d / 1000) % 60));
-    };
-    tick();
-    setInterval(tick, 1000);
+  /* ---------- 10. Trang chủ: đồng hồ Flash sale (đọc thời gian kết thúc thật từ DB) ---------- */
+  const fsBox = $('#fs-countdown');
+  if (fsBox && fsBox.dataset.countdownEnd) {
+    const endTime = Date.parse(fsBox.dataset.countdownEnd);
+    if (!Number.isNaN(endTime)) {
+      const pad = n => String(n).padStart(2, '0');
+      let fsTimer = null;
+      const tick = function () {
+        const d = Math.max(0, endTime - Date.now());
+        $('#fs-days').textContent = pad(Math.floor(d / 86400000));
+        $('#fs-hours').textContent = pad(Math.floor((d / 3600000) % 24));
+        $('#fs-minutes').textContent = pad(Math.floor((d / 60000) % 60));
+        $('#fs-seconds').textContent = pad(Math.floor((d / 1000) % 60));
+        if (d <= 0 && fsTimer) {
+          clearInterval(fsTimer);
+        }
+      };
+      tick();
+      fsTimer = setInterval(tick, 1000);
+    }
   }
 
   /* ---------- 11. Tự ẩn thông báo flash sau 4 giây ---------- */

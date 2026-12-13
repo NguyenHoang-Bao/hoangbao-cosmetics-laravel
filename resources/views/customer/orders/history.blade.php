@@ -30,7 +30,10 @@
                             <span class="fw-bold">{{ $order->order_code }}</span>
                             <span class="hb-text-xs hb-text-gray-500 ms-2">{{ $order->created_at?->format('d/m/Y H:i') }}</span>
                         </div>
-                        <span class="hb-status hb-status-{{ $order->status }}">{{ $order->status_label }}</span>
+                        <div class="d-flex align-items-center gap-2">
+                            <span class="badge bg-{{ $order->payment_status_color }}">{{ $order->payment_status_label }}</span>
+                            <span class="hb-status hb-status-{{ $order->status }}">{{ $order->status_label }}</span>
+                        </div>
                     </div>
                     <div class="hb-card-body">
                         <div class="d-flex flex-column gap-2">
@@ -38,7 +41,7 @@
                                 <div class="d-flex gap-3 align-items-center">
                                     <img src="{{ $item->product?->image_url ?? config('shop.placeholder') }}" alt="" class="hb-thumb" style="width:52px;height:52px" onerror="imgFallback(this)">
                                     <div class="flex-grow-1 hb-text-sm" style="min-width:0">
-                                        <div class="fw-semibold text-truncate">{{ $item->product?->name ?? 'Sản phẩm đã ngừng bán' }}</div>
+                                        <div class="fw-semibold text-truncate">{{ $item->display_name }}</div>
                                         <div class="hb-text-xs hb-text-gray-500">x{{ $item->quantity }}</div>
                                     </div>
                                     <div class="hb-text-sm fw-semibold">{{ number_format($item->subtotal, 0, ',', '.') }}₫</div>
@@ -50,7 +53,12 @@
                         </div>
                         <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mt-3 pt-3 border-top">
                             <div class="hb-text-sm">Tổng tiền: <strong class="hb-text-rose-600 hb-text-lg">{{ number_format($order->total_amount, 0, ',', '.') }}₫</strong></div>
-                            <a href="{{ route('orders.show', $order) }}" class="hb-btn hb-btn-outline py-2">Xem chi tiết <i data-icon="ChevronRight" data-size="14"></i></a>
+                            <div class="d-flex gap-2">
+                                @if($order->needsOnlinePayment())
+                                    <a href="{{ route('checkout.payment', $order) }}" class="hb-btn hb-btn-primary py-2">Thanh toán QR</a>
+                                @endif
+                                <a href="{{ route('orders.show', $order) }}" class="hb-btn hb-btn-outline py-2">Xem chi tiết <i data-icon="ChevronRight" data-size="14"></i></a>
+                            </div>
                         </div>
                     </div>
                 </div>

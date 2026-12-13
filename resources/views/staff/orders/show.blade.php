@@ -58,7 +58,7 @@
                             <tr>
                                 <td>{{ $loop->iteration }}</td>
                                 <td>
-                                    {{ $item->product->name ?? 'Sản phẩm đã xóa' }}
+                                    {{ $item->display_name }}
                                     @if($item->product?->brand)
                                         <br><small class="text-muted">{{ $item->product->brand->name }}</small>
                                     @endif
@@ -81,6 +81,18 @@
                         @endforeach
                     </tbody>
                     <tfoot>
+                        @if($order->discount_amount > 0)
+                            <tr>
+                                <th colspan="4" class="text-end text-muted fw-normal">Tạm tính</th>
+                                <th class="text-end fw-normal">{{ number_format($order->details->sum('subtotal'), 0, ',', '.') }}đ</th>
+                                <th></th>
+                            </tr>
+                            <tr>
+                                <th colspan="4" class="text-end text-success fw-normal">Mã giảm giá ({{ $order->voucher_code }})</th>
+                                <th class="text-end text-success fw-normal">-{{ number_format($order->discount_amount, 0, ',', '.') }}đ</th>
+                                <th></th>
+                            </tr>
+                        @endif
                         <tr>
                             <th colspan="4" class="text-end">Tổng cộng</th>
                             <th class="text-end text-danger fs-5">{{ number_format($order->total_amount, 0, ',', '.') }}đ</th>
@@ -101,7 +113,10 @@
                 </p>
                 <p class="mb-2"><i class="bi bi-telephone me-1"></i>{{ $order->customer_phone }}</p>
                 <p class="mb-2"><i class="bi bi-geo-alt me-1"></i>{{ $order->customer_address }}</p>
-                <p class="mb-2"><i class="bi bi-credit-card me-1"></i>{{ $order->payment_method === 'COD' ? 'Thanh toán khi nhận hàng (COD)' : 'Chuyển khoản ngân hàng' }}</p>
+                <p class="mb-2"><i class="bi bi-credit-card me-1"></i>{{ $order->payment_label }}</p>
+                <p class="mb-2"><i class="bi bi-wallet2 me-1"></i><span class="badge bg-{{ $order->payment_status_color }}">{{ $order->payment_status_label }}</span>
+                    @if($order->paid_at) <small class="text-muted">({{ $order->paid_at->format('d/m/Y H:i') }})</small> @endif
+                </p>
                 <p class="mb-2"><i class="bi bi-clock me-1"></i>Đặt lúc {{ $order->created_at?->format('d/m/Y H:i') }}</p>
                 @if($order->note)
                     <div class="alert alert-light border small mb-0" style="white-space: pre-line;">{{ $order->note }}</div>
@@ -127,6 +142,12 @@
                             </button>
                         </form>
                     @endforeach
+
+                    @if($order->status === 'pending' && $order->isBankTransfer() && !$order->isPaid())
+                        <div class="alert alert-warning small py-2 mb-2">
+                            Đơn chuyển khoản VietQR chưa thanh toán — hệ thống sẽ tự động duyệt khi SePay nhận tiền.
+                        </div>
+                    @endif
 
                     @if(in_array('cancelled', $nextStatuses))
                         <hr>

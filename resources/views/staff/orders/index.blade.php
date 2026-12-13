@@ -71,7 +71,10 @@
                         </td>
                         <td class="text-center">{{ $order->details_count }}</td>
                         <td class="text-end">{{ number_format($order->total_amount, 0, ',', '.') }}đ</td>
-                        <td><small>{{ $order->payment_method === 'COD' ? 'COD' : 'Chuyển khoản' }}</small></td>
+                        <td>
+                            <small>{{ $order->payment_method === 'COD' ? 'COD' : 'VietQR' }}</small>
+                            <div><span class="badge bg-{{ $order->payment_status_color }}">{{ $order->payment_status_label }}</span></div>
+                        </td>
                         <td>@include('staff.partials.status-badge', ['status' => $order->status])</td>
                         <td><small>{{ $order->created_at?->format('d/m/Y H:i') }}</small></td>
                         <td class="text-end text-nowrap">

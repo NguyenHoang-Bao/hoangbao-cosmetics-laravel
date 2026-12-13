@@ -9,7 +9,7 @@
     <div class="position-absolute top-0 start-0 w-100 h-100 hb-bg-black-60"></div>
     <div class="position-relative hb-z-10 hb-container mx-auto px-3">
       <h1 class="hb-text-3xl hb-md-text-5xl hb-font-bold text-uppercase hb-mb-3 text-white hb-tracking-2px">Liên Hệ Với Chúng Tôi</h1>
-      <p class="hb-text-base hb-md-text-xl hb-text-rose-100 hb-tracking-1px hb-opacity-95">Hoàng Bảo Cosmetics luôn sẵn sàng lắng nghe và đồng hành cùng làn da của bạn</p>
+      <p class="hb-text-base hb-md-text-xl hb-text-rose-100 hb-tracking-1px hb-opacity-95">Shop Cosmetics luôn sẵn sàng lắng nghe và đồng hành cùng làn da của bạn</p>
     </div>
   </section>
   <section class="hb-py-12 hb-md-py-20">
@@ -38,7 +38,7 @@
             <div>
               <h5 class="fw-semibold hb-text-lg hb-text-gray-900 hb-mb-1">Email</h5>
               <p class="hb-text-gray-600 hb-mb-0">
-                <a href="mailto:hbao4142@gmail.com" class="hb-hover-text-pink-600 hb-transition-colors">hbao4142@gmail.com</a>
+                <a href="mailto:contact@shopcosmetics.vn" class="hb-hover-text-pink-600 hb-transition-colors">contact@shopcosmetics.vn</a>
               </p>
             </div>
           </div>
@@ -116,7 +116,7 @@
     </div>
   </section>
   <section class="w-100">
-    <iframe src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3919.060360274028!2d106.62606661474933!3d10.806689092300438!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x31752be27d8b4f4d%3A0x92dcba2950430867!2zMTQwIEzDqiBUcuG7jW5nIFThuqVuLCBUw6J5IFRo4bqhbmgsIFTDom4gUGjDuiwgVGjDoG5oIHBo4buRIEjhu5MgQ2jDrSBNaW5oLCBWaWV0bmFt!5e0!3m2!1sen!2s!4v1684000000000!5m2!1sen!2s" class="w-100 hb-h-400px hb-md-h-450px hb-border-0" allowfullscreen loading="lazy" referrerpolicy="no-referrer-when-downgrade" title="Bản đồ Hoàng Bảo Cosmetics"></iframe>
+    <iframe src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3919.060360274028!2d106.62606661474933!3d10.806689092300438!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x31752be27d8b4f4d%3A0x92dcba2950430867!2zMTQwIEzDqiBUcuG7jW5nIFThuqVuLCBUw6J5IFRo4bqhbmgsIFTDom4gUGjDuiwgVGjDoG5oIHBo4buRIEjhu5MgQ2jDrSBNaW5oLCBWaWV0bmFt!5e0!3m2!1sen!2s!4v1684000000000!5m2!1sen!2s" class="w-100 hb-h-400px hb-md-h-450px hb-border-0" allowfullscreen loading="lazy" referrerpolicy="no-referrer-when-downgrade" title="Bản đồ Shop Cosmetics"></iframe>
   </section>
 </main>
 @endsection

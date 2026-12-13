@@ -51,7 +51,7 @@ class UserController extends Controller
             'name'     => 'required|string|max:255',
             'username' => 'required|string|max:100|alpha_dash|unique:users,username',
             'email'    => 'required|email|max:255|unique:users,email',
-            'phone'    => ['nullable', 'regex:/^(0|\+84)[0-9]{9,10}$/'],
+            'phone'    => ['nullable', 'regex:/^0\d{9}$/', 'unique:users,phone'],
             'role'     => ['required', Rule::in(self::MANAGEABLE_ROLES)],
             'password' => 'required|string|min:6|confirmed', // confirmed: phải khớp với ô password_confirmation
         ], $this->messages());
@@ -86,7 +86,7 @@ class UserController extends Controller
             'name'     => 'required|string|max:255',
             'username' => ['required', 'string', 'max:100', 'alpha_dash', Rule::unique('users', 'username')->ignore($user->id)],
             'email'    => ['required', 'email', 'max:255', Rule::unique('users', 'email')->ignore($user->id)],
-            'phone'    => ['nullable', 'regex:/^(0|\+84)[0-9]{9,10}$/'],
+            'phone'    => ['nullable', 'regex:/^0\d{9}$/', Rule::unique('users', 'phone')->ignore($user->id)],
             'password' => 'nullable|string|min:6|confirmed', // bỏ trống = giữ mật khẩu cũ
         ];
         // Không cho đổi role của tài khoản Admin (kể cả chính mình)
@@ -151,7 +151,8 @@ class UserController extends Controller
             'email.required'     => 'Email không được để trống.',
             'email.email'        => 'Email không hợp lệ.',
             'email.unique'       => 'Email đã được sử dụng.',
-            'phone.regex'        => 'Số điện thoại không hợp lệ (vd: 0912345678).',
+            'phone.regex'        => 'Số điện thoại gồm 10 số, bắt đầu bằng 0 (vd: 0912345678).',
+            'phone.unique'       => 'Số điện thoại này đã được sử dụng.',
             'role.required'      => 'Vui lòng chọn vai trò.',
             'role.in'            => 'Vai trò không hợp lệ.',
             'password.required'  => 'Vui lòng nhập mật khẩu.',

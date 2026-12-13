@@ -2,10 +2,12 @@
 
 namespace App\Models;
 
+use App\Services\PromotionService;
 use App\Support\Img;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Product extends Model
@@ -50,6 +52,11 @@ class Product extends Model
         return $this->hasMany(ImportReceiptDetail::class);
     }
 
+    public function promotions(): BelongsToMany
+    {
+        return $this->belongsToMany(Promotion::class, 'promotion_product');
+    }
+
     /* ---------- Scope ---------- */
 
     public function scopeActive($query)
@@ -71,19 +78,33 @@ class Product extends Model
         return Img::url($this->thumbnail);
     }
 
-    /** Có giảm giá khi original_price > price */
+    /** Đợt sale tốt nhất đang áp dụng lên sản phẩm (nếu có) */
+    public function getActivePromotionAttribute(): ?Promotion
+    {
+        return app(PromotionService::class)->bestPromotionFor($this);
+    }
+
+    /** Giá bán cuối cùng (đã áp dụng đợt sale nếu có, không có thì bằng cột price) */
+    public function getFinalPriceAttribute(): int
+    {
+        return app(PromotionService::class)->effectivePrice($this);
+    }
+
+    /** Giá gạch ngang hiển thị trên giao diện */
+    public function getDisplayOriginalPriceAttribute(): int
+    {
+        return app(PromotionService::class)->strikePrice($this);
+    }
+
+    /** Có giảm giá khi giá gạch ngang > giá bán cuối cùng */
     public function getOnSaleAttribute(): bool
     {
-        return $this->original_price > $this->price;
+        return $this->display_original_price > $this->final_price;
     }
 
     public function getDiscountPercentAttribute(): int
     {
-        if (!$this->on_sale || $this->original_price <= 0) {
-            return 0;
-        }
-
-        return (int) round(($this->original_price - $this->price) / $this->original_price * 100);
+        return app(PromotionService::class)->discountPercent($this);
     }
 
     public function getInStockAttribute(): bool
@@ -91,10 +112,33 @@ class Product extends Model
         return $this->stock > 0;
     }
 
-    /** Tồn kho thấp (dưới ngưỡng cảnh báo) */
+    /** Tổng số lượng sản phẩm đang được giữ chỗ trong các đơn 'pending' còn hiệu lực */
+    public function reservedStock(): int
+    {
+        return (int) $this->orderDetails()
+            ->whereHas('order', function ($q) {
+                $q->where('status', 'pending')
+                    ->where(function ($sub) {
+                        $sub->where('payment_method', '!=', 'BANK_TRANSFER')
+                            ->orWhere('payment_status', '!=', Order::PAYMENT_PENDING)
+                            ->orWhereNull('payment_expired_at')
+                            ->orWhere('payment_expired_at', '>', now());
+                    });
+            })
+            ->sum('quantity');
+    }
+
+    /** Tồn kho khả dụng để đặt mới = tồn kho thực - số lượng đang giữ ở các đơn pending */
+    public function availableStock(): int
+    {
+        return max(0, (int) $this->stock - $this->reservedStock());
+    }
+
+    /** Tồn kho thấp (dưới ngưỡng cảnh báo, thống nhất < 5 với Dashboard & Inventory) */
     public function isLowStock(): bool
     {
-        $threshold = config('shop.low_stock', 5);
-        return $this->stock > 0 && $this->stock <= $threshold;
+        $threshold = (int) config('shop.low_stock', 5);
+
+        return $this->stock > 0 && $this->stock < $threshold;
     }
 }

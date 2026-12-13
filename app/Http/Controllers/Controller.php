@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\File;
@@ -10,6 +11,26 @@ use Illuminate\Support\Str;
 abstract class Controller
 {
     use AuthorizesRequests; // cho phép gọi $this->authorize() trong Controller
+
+    /**
+     * Tạo slug không trùng cho model có cột `slug` (vd: "son-moi", trùng thì "son-moi-2", "son-moi-3"...).
+     *
+     * @param  class-string<Model>  $modelClass
+     */
+    protected function makeUniqueSlug(string $modelClass, string $name, ?int $ignoreId = null, string $fallback = 'item'): string
+    {
+        $base = Str::slug($name) ?: $fallback;
+        $slug = $base;
+        $i = 2;
+
+        while ($modelClass::where('slug', $slug)
+            ->when($ignoreId !== null, fn ($q) => $q->where('id', '!=', $ignoreId))
+            ->exists()) {
+            $slug = $base . '-' . $i++;
+        }
+
+        return $slug;
+    }
 
     /**
      * Lưu file ảnh upload vào thư mục public/{$dir} và trả về đường dẫn tương đối để lưu DB.

@@ -10,10 +10,12 @@ use Illuminate\Validation\Rule;
 
 class OrderController extends Controller
 {
-    // Danh sách đơn hàng + tìm kiếm + lọc trạng thái + lọc ngày + phân trang
-    public function index(Request $request)
+    // Danh sách đơn hàng + tìm kiếm + lọc trạng thái / thanh toán + lọc ngày + phân trang
+    public function index(Request $request, OrderService $orderService)
     {
-        $filters = $request->only(['search', 'status', 'from', 'to']);
+        $orderService->expirePendingPaymentOrders();
+
+        $filters = $request->only(['search', 'status', 'payment_status', 'payment_method', 'from', 'to']);
 
         $orders = Order::withCount('details')
             ->when($filters['search'] ?? null, function ($query, $search) {
@@ -25,6 +27,8 @@ class OrderController extends Controller
                 });
             })
             ->when($filters['status'] ?? null, fn ($query, $status) => $query->where('status', $status))
+            ->when($filters['payment_status'] ?? null, fn ($query, $ps) => $query->where('payment_status', $ps))
+            ->when($filters['payment_method'] ?? null, fn ($query, $pm) => $query->where('payment_method', $pm))
             ->when($filters['from'] ?? null, fn ($query, $from) => $query->whereDate('created_at', '>=', $from))
             ->when($filters['to'] ?? null, fn ($query, $to) => $query->whereDate('created_at', '<=', $to))
             ->latest()
@@ -35,10 +39,11 @@ class OrderController extends Controller
     }
 
     // Chi tiết đơn hàng
-    public function show(Order $order)
+    public function show(Order $order, OrderService $orderService)
     {
-        // Eager load: chi tiết đơn + sản phẩm của từng dòng + khách đặt
-        $order->load(['details.product', 'user']);
+        $order = $orderService->expireOrderIfOverdue($order);
+        // Eager load: chi tiết đơn + sản phẩm + khách đặt + lịch sử giao dịch SePay
+        $order->load(['details.product', 'user', 'paymentTransactions' => fn ($q) => $q->latest()]);
 
         return view('admin.orders.show', compact('order'));
     }
@@ -46,7 +51,7 @@ class OrderController extends Controller
     // Cập nhật trạng thái đơn hàng
     public function updateStatus(Request $request, Order $order, OrderService $service)
     {
-        // Chỉ cho phép chuyển sang các trạng thái hợp lệ theo quy trình (xem OrderService::TRANSITIONS)
+        // Chỉ cho phép chuyển sang các trạng thái hợp lệ theo quy trình (xem Order::nextStatuses)
         $validated = $request->validate([
             'status'        => ['required', Rule::in($order->nextStatuses())],
             'cancel_reason' => ['nullable', 'string', 'max:255'],
@@ -64,5 +69,22 @@ class OrderController extends Controller
 
         return redirect()->route('admin.orders.show', $order)
             ->with('success', 'Đã cập nhật trạng thái đơn ' . $order->order_code . ' thành "' . $order->status_label . '".');
+    }
+
+    // Xác nhận đã hoàn tiền cho đơn đã hủy có payment_status = refund_pending
+    public function markRefunded(Request $request, Order $order, OrderService $service)
+    {
+        $validated = $request->validate([
+            'refund_note' => ['nullable', 'string', 'max:255'],
+        ]);
+
+        try {
+            $service->markRefunded($order, $request->user(), $validated['refund_note'] ?? null);
+        } catch (\RuntimeException $e) {
+            return back()->with('error', $e->getMessage());
+        }
+
+        return redirect()->route('admin.orders.show', $order)
+            ->with('success', 'Đã xác nhận hoàn tiền cho đơn ' . $order->order_code . '.');
     }
 }

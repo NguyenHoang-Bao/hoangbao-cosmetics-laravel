@@ -4,7 +4,9 @@ namespace App\Http\Controllers\Customer;
 
 use App\Http\Controllers\Controller;
 use App\Models\Order;
+use App\Services\OrderService;
 use Illuminate\Http\Request;
+use RuntimeException;
 
 class OrderHistoryController extends Controller
 {
@@ -13,8 +15,10 @@ class OrderHistoryController extends Controller
      *  - Khách đã đăng nhập: xem danh sách đơn của mình (lọc theo trạng thái).
      *  - Chưa đăng nhập: form tra cứu bằng mã đơn + số điện thoại.
      */
-    public function index(Request $request)
+    public function index(Request $request, OrderService $orderService)
     {
+        $orderService->expirePendingPaymentOrders();
+
         $orders = null;
         $status = $request->query('status');
 
@@ -36,7 +40,7 @@ class OrderHistoryController extends Controller
     }
 
     /** Tra cứu nhanh theo mã đơn + SĐT (cho khách vãng lai) */
-    public function lookup(Request $request)
+    public function lookup(Request $request, OrderService $orderService)
     {
         $data = $request->validate([
             'order_code' => ['required', 'string', 'max:50'],
@@ -56,31 +60,44 @@ class OrderHistoryController extends Controller
                 ->with('error', 'Không tìm thấy đơn hàng. Vui lòng kiểm tra lại mã đơn và số điện thoại.');
         }
 
+        $order = $orderService->expireOrderIfOverdue($order);
+
+        // Nếu đơn còn chờ thanh toán QR, ghi nhận vào session để guest có thể mở lại trang QR
+        if ($order->needsOnlinePayment()) {
+            $placed = session('placed_orders', []);
+            if (!in_array($order->order_code, $placed, true)) {
+                session()->push('placed_orders', $order->order_code);
+            }
+        }
+
         return view('customer.orders.show', ['order' => $order, 'guest' => true]);
     }
 
-    public function show(Order $order)
+    public function show(Order $order, OrderService $orderService)
     {
         $this->authorize('view', $order); // OrderPolicy::view, không đạt -> 403
 
+        $order = $orderService->expireOrderIfOverdue($order);
         $order->load('details.product.brand');
 
         return view('customer.orders.show', ['order' => $order, 'guest' => false]);
     }
 
-    /** Khách tự hủy đơn khi còn "Chờ xác nhận" (chưa trừ kho nên không phải hoàn kho) */
-    public function cancel(Request $request, Order $order)
+    /** Khách tự hủy đơn khi còn "Chờ xác nhận" (chưa trừ kho & chưa thanh toán) */
+    public function cancel(Request $request, Order $order, OrderService $service)
     {
-        // OrderPolicy::cancel: phải là chủ đơn VÀ đơn còn "Chờ xác nhận", không đạt -> 403
+        // OrderPolicy::cancel: phải là chủ đơn, đơn còn "Chờ xác nhận" VÀ chưa thanh toán, không đạt -> 403
         $this->authorize('cancel', $order);
 
-        $reason = trim((string) $request->input('cancel_reason'));
-        $line = '[Khách hủy đơn - ' . now()->format('d/m/Y H:i') . ']' . ($reason ? ' Lý do: ' . $reason : '');
-
-        $order->update([
-            'status' => 'cancelled',
-            'note'   => trim(($order->note ? $order->note . "\n" : '') . $line),
+        $validated = $request->validate([
+            'cancel_reason' => ['nullable', 'string', 'max:255'],
         ]);
+
+        try {
+            $service->cancelByCustomer($order, $validated['cancel_reason'] ?? null);
+        } catch (RuntimeException $e) {
+            return back()->with('error', $e->getMessage());
+        }
 
         return back()->with('success', "Đã hủy đơn {$order->order_code}.");
     }

@@ -40,14 +40,14 @@
     <table class="header">
         <tr>
             <td style="width: 60%;">
-                <div class="brand">HOÀNG BẢO COSMETICS</div>
+                <div class="brand">SHOP COSMETICS</div>
                 <div class="muted">Mỹ phẩm chính hãng</div>
-                <div class="muted">Hotline: 0901 234 567 · hoangbaocosmetics.vn</div>
+                <div class="muted">Hotline: 0359 490 221 · shopcosmetics.vn</div>
             </td>
             <td class="right">
                 <div><b>Ngày đặt:</b> {{ $order->created_at?->format('d/m/Y H:i') }}</div>
                 <div><b>Ngày in:</b> {{ $printedAt->format('d/m/Y H:i') }}</div>
-                <div><b>Thanh toán:</b> {{ $order->payment_method === 'COD' ? 'COD (khi nhận hàng)' : 'Chuyển khoản' }}</div>
+                <div><b>Thanh toán:</b> {{ $order->payment_label }} ({{ $order->payment_status_label }})</div>
             </td>
         </tr>
     </table>
@@ -78,7 +78,7 @@
             @foreach($order->details as $item)
                 <tr>
                     <td class="center">{{ $loop->iteration }}</td>
-                    <td>{{ $item->product->name ?? 'Sản phẩm #' . $item->product_id }}</td>
+                    <td>{{ $item->display_name }}</td>
                     <td class="center">{{ $item->quantity }}</td>
                     <td class="right">{{ number_format($item->price, 0, ',', '.') }}đ</td>
                     <td class="right">{{ number_format($item->subtotal, 0, ',', '.') }}đ</td>
@@ -90,6 +90,12 @@
                 <td colspan="4" class="right">Tạm tính</td>
                 <td class="right">{{ number_format($order->details->sum('subtotal'), 0, ',', '.') }}đ</td>
             </tr>
+            @if($order->discount_amount > 0)
+                <tr>
+                    <td colspan="4" class="right">Mã giảm giá ({{ $order->voucher_code }})</td>
+                    <td class="right">-{{ number_format($order->discount_amount, 0, ',', '.') }}đ</td>
+                </tr>
+            @endif
             <tr class="total-row">
                 <td colspan="4" class="right">TỔNG THANH TOÁN</td>
                 <td class="right">{{ number_format($order->total_amount, 0, ',', '.') }}đ</td>
@@ -104,7 +110,7 @@
         </tr>
     </table>
 
-    <div class="thanks">Cảm ơn quý khách đã mua sắm tại Hoàng Bảo Cosmetics!</div>
+    <div class="thanks">Cảm ơn quý khách đã mua sắm tại Shop Cosmetics!</div>
 </div>
 </body>
 </html>

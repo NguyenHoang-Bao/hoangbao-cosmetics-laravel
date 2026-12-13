@@ -8,7 +8,7 @@
                 <i class="bi bi-list"></i>
             </button>
             <a href="{{ route('admin.dashboard') }}" class="admin-brand fw-bold text-dark fs-5 text-uppercase text-decoration-none">
-                Hoàng Bảo <span class="text-rose">Admin</span>
+                Shop Cosmetics <span class="text-rose">Admin</span>
             </a>
         </div>
 

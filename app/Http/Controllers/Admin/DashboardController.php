@@ -41,9 +41,9 @@ class DashboardController extends Controller
             ->groupBy('status')
             ->pluck('total', 'status');
 
-        // ===== 3. Top 5 sản phẩm bán chạy (không tính đơn đã hủy) =====
+        // ===== 3. Top 5 sản phẩm bán chạy (chỉ tính đơn đã duyệt / đang giao / hoàn thành) =====
         $topProducts = OrderDetail::select('product_id', DB::raw('SUM(quantity) as total_sold'), DB::raw('SUM(price * quantity) as revenue'))
-            ->whereHas('order', fn ($q) => $q->where('status', '!=', 'cancelled'))
+            ->whereHas('order', fn ($q) => $q->whereIn('status', ['processing', 'shipping', 'completed']))
             ->groupBy('product_id')
             ->orderByDesc('total_sold')
             ->with('product:id,name,thumbnail,price,stock') // Eager loading tránh N+1

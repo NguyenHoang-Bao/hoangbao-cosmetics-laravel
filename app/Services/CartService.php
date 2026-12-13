@@ -30,6 +30,7 @@ class CartService
         $products = Product::with('brand')
             ->whereIn('id', array_keys($raw))
             ->active()
+            ->whereHas('category', fn ($q) => $q->active())
             ->get()
             ->keyBy('id');
 
@@ -40,37 +41,61 @@ class CartService
         }
 
         return collect($clean)->map(function ($qty, $id) use ($products) {
-            $product = $products[$id];
+            $product   = $products[$id];
+            $unitPrice = $product->final_price;
 
             return (object) [
-                'product'  => $product,
-                'quantity' => (int) $qty,
-                'subtotal' => $product->price * (int) $qty,
+                'product'    => $product,
+                'quantity'   => (int) $qty,
+                'unit_price' => $unitPrice,
+                'subtotal'   => $unitPrice * (int) $qty,
+                'promotion'  => $product->active_promotion,
             ];
         })->values();
     }
 
     public function add(Product $product, int $qty = 1): int
     {
-        $cart = $this->raw();
-        $new  = ($cart[$product->id] ?? 0) + max(1, $qty);
-        $cart[$product->id] = min($new, max(0, $product->stock));
+        $cart      = $this->raw();
+        $available = $product->availableStock();
+        $new       = ($cart[$product->id] ?? 0) + max(1, $qty);
+        $capped    = min($new, max(0, $available));
+
+        if ($capped <= 0) {
+            unset($cart[$product->id]);
+        } else {
+            $cart[$product->id] = $capped;
+        }
+
         session([self::KEY => $cart]);
 
-        return $cart[$product->id];
+        return $capped;
     }
 
-    public function update(Product $product, int $qty): void
+    /** Trả về số lượng thực tế sau khi chặn trần theo tồn kho khả dụng */
+    public function update(Product $product, int $qty): int
     {
         $cart = $this->raw();
 
         if ($qty <= 0) {
             unset($cart[$product->id]);
+            session([self::KEY => $cart]);
+
+            return 0;
+        }
+
+        $available = $product->availableStock();
+        $capped    = min($qty, max(0, $available));
+
+        if ($capped <= 0) {
+            unset($cart[$product->id]);
         } else {
-            $cart[$product->id] = min($qty, max(0, $product->stock));
+            $cart[$product->id] = $capped;
         }
 
         session([self::KEY => $cart]);
+
+        return $capped;
     }
 
     public function remove(int $productId): void

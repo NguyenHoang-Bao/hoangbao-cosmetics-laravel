@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', $currentCat->name ?? ($sale ? 'Đang sale' : 'Sản phẩm'))
+@section('title', $currentPromotion->name ?? $currentCat->name ?? ($sale ? 'Đang sale' : 'Sản phẩm'))
 
 @php
     // Giữ lại các bộ lọc khác khi đổi 1 bộ lọc: $filterUrl(['category' => 'son-moi'])
@@ -11,15 +11,16 @@
     };
 
     $crumbs = [];
-    if ($currentCat || $keyword !== '' || $sale) {
+    if ($currentCat || $currentPromotion || $keyword !== '' || $sale) {
         $crumbs[] = ['label' => 'Sản phẩm', 'url' => route('products.index')];
     }
-    if ($sale)          $crumbs[] = ['label' => 'Đang sale'];
-    if ($currentCat)    $crumbs[] = ['label' => $currentCat->name];
-    if ($keyword !== '') $crumbs[] = ['label' => 'Tìm kiếm: "' . $keyword . '"'];
-    if (empty($crumbs)) $crumbs[] = ['label' => 'Sản phẩm'];
+    if ($currentPromotion) $crumbs[] = ['label' => $currentPromotion->name];
+    elseif ($sale)         $crumbs[] = ['label' => 'Đang sale'];
+    if ($currentCat)       $crumbs[] = ['label' => $currentCat->name];
+    if ($keyword !== '')   $crumbs[] = ['label' => 'Tìm kiếm: "' . $keyword . '"'];
+    if (empty($crumbs))    $crumbs[] = ['label' => 'Sản phẩm'];
 
-    $hasFilter = $currentCat || $currentBrand || $price || $sale || $keyword !== '';
+    $hasFilter = $currentCat || $currentBrand || $currentPromotion || $price || $sale || $keyword !== '';
 @endphp
 
 @section('content')
@@ -84,9 +85,28 @@
             {{-- ===== Cột phải: Danh sách sản phẩm ===== --}}
             <div class="hb-w-full hb-lg-w-3-4">
 
+                {{-- Banner đợt sale khi đang lọc theo ?promotion=... --}}
+                @if($currentPromotion)
+                    <div class="hb-bg-pink-50 hb-border hb-border-rose-200 hb-rounded-2xl p-4 hb-mb-6 d-flex flex-wrap justify-content-between align-items-center gap-3">
+                        <div>
+                            <div class="d-flex align-items-center gap-2 hb-mb-1">
+                                <span class="badge bg-danger">{{ $currentPromotion->discount_label }}</span>
+                                <h2 class="hb-text-xl hb-font-extrabold hb-text-rose-600 mb-0 text-uppercase">{{ $currentPromotion->name }}</h2>
+                            </div>
+                            @if($currentPromotion->description)
+                                <p class="hb-text-sm hb-text-gray-600 mb-1">{{ $currentPromotion->description }}</p>
+                            @endif
+                            <p class="hb-text-xs hb-text-gray-500 mb-0">
+                                Thời gian áp dụng: <strong>{{ $currentPromotion->start_at?->format('d/m/Y H:i') }}</strong> – <strong>{{ $currentPromotion->end_at?->format('d/m/Y H:i') }}</strong>
+                            </p>
+                        </div>
+                        <a href="{{ $filterUrl(['promotion' => null]) }}" class="hb-chip">Bỏ lọc đợt sale <i data-icon="X" data-size="12"></i></a>
+                    </div>
+                @endif
+
                 {{-- Thanh lọc thương hiệu + sắp xếp (GET form, giữ lại các bộ lọc khác) --}}
                 <form method="GET" action="{{ route('products.index') }}" class="d-flex flex-wrap hb-justify-between align-items-center hb-gap-4 hb-sm-gap-6 hb-mb-6 pb-3 hb-border-b hb-border-gray-200">
-                    @foreach(['q' => $keyword, 'category' => $currentCat?->slug, 'price' => $price, 'sale' => $sale ? 1 : null] as $name => $val)
+                    @foreach(['q' => $keyword, 'category' => $currentCat?->slug, 'promotion' => $currentPromotion?->slug, 'price' => $price, 'sale' => $sale ? 1 : null] as $name => $val)
                         @if($val !== null && $val !== '')
                             <input type="hidden" name="{{ $name }}" value="{{ $val }}">
                         @endif
@@ -131,6 +151,9 @@
                         @endif
                         @if($price)
                             <a href="{{ $filterUrl(['price' => null]) }}" class="hb-chip">{{ $priceRanges[$price]['label'] }} <i data-icon="X" data-size="12"></i></a>
+                        @endif
+                        @if($currentPromotion)
+                            <a href="{{ $filterUrl(['promotion' => null]) }}" class="hb-chip">Đợt sale: {{ $currentPromotion->name }} <i data-icon="X" data-size="12"></i></a>
                         @endif
                         @if($sale)
                             <a href="{{ $filterUrl(['sale' => null]) }}" class="hb-chip">Đang giảm giá <i data-icon="X" data-size="12"></i></a>

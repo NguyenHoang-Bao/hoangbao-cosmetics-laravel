@@ -51,12 +51,25 @@
                     <span class="hb-text-emerald-600 hb-text-xs fw-medium hb-bg-emerald-50 hb-px-2 hb-py-0_5 hb-rounded">Chính hãng 100%</span>
                 </div>
 
-                <div class="hb-bg-rose-50-40 p-3 hb-rounded-xl hb-border hb-border-rose-100 hb-mb-6 d-flex flex-wrap align-items-baseline hb-gap-3">
-                    <span class="hb-text-3xl hb-font-extrabold hb-text-rose-600">{{ number_format($product->price, 0, ',', '.') }}₫</span>
-                    @if($product->on_sale)
-                        <span class="hb-text-base hb-text-gray-400 text-decoration-line-through">{{ number_format($product->original_price, 0, ',', '.') }}₫</span>
-                        <span class="hb-text-xs fw-bold hb-text-rose-700 hb-bg-rose-100 hb-px-2 hb-py-0_5 rounded-pill">Tiết kiệm {{ $product->discount_percent }}%</span>
+                <div class="hb-bg-rose-50-40 p-3 hb-rounded-xl hb-border hb-border-rose-100 hb-mb-6">
+                    @if($product->active_promotion)
+                        <div class="d-flex flex-wrap align-items-center gap-2 hb-mb-2">
+                            <span class="badge bg-danger text-uppercase">{{ $product->active_promotion->name }}</span>
+                            @if($product->active_promotion->max_uses !== null)
+                                <span class="badge bg-warning text-dark">Còn {{ $product->active_promotion->remaining_uses }}/{{ $product->active_promotion->max_uses }} suất</span>
+                            @endif
+                            <span class="hb-text-xs hb-text-rose-600 fw-semibold">
+                                Áp dụng đến {{ $product->active_promotion->end_at?->format('d/m/Y H:i') }}
+                            </span>
+                        </div>
                     @endif
+                    <div class="d-flex flex-wrap align-items-baseline hb-gap-3">
+                        <span class="hb-text-3xl hb-font-extrabold hb-text-rose-600">{{ number_format($product->final_price, 0, ',', '.') }}₫</span>
+                        @if($product->on_sale)
+                            <span class="hb-text-base hb-text-gray-400 text-decoration-line-through">{{ number_format($product->display_original_price, 0, ',', '.') }}₫</span>
+                            <span class="hb-text-xs fw-bold hb-text-rose-700 hb-bg-rose-100 hb-px-2 hb-py-0_5 rounded-pill">Tiết kiệm {{ $product->discount_percent }}%</span>
+                        @endif
+                    </div>
                 </div>
 
                 @if($product->description)
@@ -79,11 +92,14 @@
                                     <input id="qty-input" type="number" name="quantity" value="1" min="1" max="{{ $product->stock }}" class="hb-w-12 hb-h-10 text-center hb-text-sm hb-font-semibold hb-border-x hb-border-gray-200 hb-focus-outline-none border-0">
                                     <button type="button" data-qty-step="1" class="hb-w-10 hb-h-10 d-flex align-items-center justify-content-center hb-text-lg fw-bold hb-text-gray-600 hb-hover-bg-gray-100 hb-transition-colors">+</button>
                                 </div>
+                                @php $avail = $product->availableStock(); @endphp
                                 <span class="hb-text-xs hb-text-gray-500">
-                                    @if($product->stock < config('shop.low_stock'))
-                                        <span class="text-danger fw-semibold">Chỉ còn {{ $product->stock }} sản phẩm</span>
+                                    @if($avail <= 0)
+                                        <span class="text-danger fw-semibold">Tạm hết suất đặt (đang có đơn chờ duyệt)</span>
+                                    @elseif($avail < config('shop.low_stock'))
+                                        <span class="text-danger fw-semibold">Chỉ còn {{ $avail }} sản phẩm khả dụng</span>
                                     @else
-                                        (Còn {{ $product->stock }} sản phẩm tại kho)
+                                        (Còn {{ $avail }} sản phẩm khả dụng)
                                     @endif
                                 </span>
                             </div>
@@ -122,13 +138,31 @@
             </div>
         </div>
 
-        {{-- Mô tả chi tiết --}}
+        {{-- Mô tả, Công dụng & Thành phần chi tiết --}}
         <div class="hb-mt-16 hb-pt-8 hb-border-t hb-border-gray-200">
-            <div class="hb-max-w-4xl mx-auto hb-text-gray-700 hb-leading-relaxed">
-                <h3 class="hb-text-lg fw-bold hb-text-gray-900 hb-mb-3 d-flex align-items-center gap-2">
-                    <i data-icon="BookOpen" data-size="20" class="hb-text-rose-500"></i> Mô tả sản phẩm
-                </h3>
-                <p class="hb-text-sm hb-sm-text-base hb-text-gray-600 hb-leading-relaxed hb-whitespace-pre-line hb-bg-gray-50-60 hb-p-5 hb-rounded-xl hb-border hb-border-gray-200">{{ $product->description ?: 'Đang cập nhật mô tả cho sản phẩm này.' }}</p>
+            <div class="hb-max-w-4xl mx-auto hb-text-gray-700 hb-leading-relaxed d-flex flex-column gap-4">
+                <div>
+                    <h3 class="hb-text-lg fw-bold hb-text-gray-900 hb-mb-3 d-flex align-items-center gap-2">
+                        <i data-icon="BookOpen" data-size="20" class="hb-text-rose-500"></i> Mô tả sản phẩm
+                    </h3>
+                    <p class="hb-text-sm hb-sm-text-base hb-text-gray-600 hb-leading-relaxed hb-whitespace-pre-line hb-bg-gray-50-60 hb-p-5 hb-rounded-xl hb-border hb-border-gray-200 mb-0">{{ $product->description ?: 'Đang cập nhật mô tả cho sản phẩm này.' }}</p>
+                </div>
+                @if($product->usage)
+                    <div>
+                        <h3 class="hb-text-lg fw-bold hb-text-gray-900 hb-mb-3 d-flex align-items-center gap-2">
+                            <i data-icon="Sparkles" data-size="20" class="hb-text-rose-500"></i> Công dụng &amp; Hướng dẫn sử dụng
+                        </h3>
+                        <p class="hb-text-sm hb-sm-text-base hb-text-gray-600 hb-leading-relaxed hb-whitespace-pre-line hb-bg-gray-50-60 hb-p-5 hb-rounded-xl hb-border hb-border-gray-200 mb-0">{{ $product->usage }}</p>
+                    </div>
+                @endif
+                @if($product->ingredients)
+                    <div>
+                        <h3 class="hb-text-lg fw-bold hb-text-gray-900 hb-mb-3 d-flex align-items-center gap-2">
+                            <i data-icon="ShieldCheck" data-size="20" class="hb-text-rose-500"></i> Thành phần chính
+                        </h3>
+                        <p class="hb-text-sm hb-sm-text-base hb-text-gray-600 hb-leading-relaxed hb-whitespace-pre-line hb-bg-gray-50-60 hb-p-5 hb-rounded-xl hb-border hb-border-gray-200 mb-0">{{ $product->ingredients }}</p>
+                    </div>
+                @endif
             </div>
         </div>
 

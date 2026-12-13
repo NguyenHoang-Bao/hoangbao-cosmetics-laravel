@@ -40,6 +40,6 @@ class ContactController extends Controller
         Contact::create($data + ['status' => 'unread']);
 
         return redirect()->route('contact')
-            ->with('success', 'Cảm ơn bạn! Hoàng Bảo Cosmetics đã nhận được lời nhắn và sẽ phản hồi sớm nhất.');
+            ->with('success', 'Cảm ơn bạn! Shop Cosmetics đã nhận được lời nhắn và sẽ phản hồi sớm nhất.');
     }
 }

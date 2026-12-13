@@ -105,7 +105,7 @@ class AuthController extends Controller
         Auth::login($user);
         $request->session()->regenerate();
 
-        return redirect()->intended(route('home'))->with('success', 'Đăng ký thành công! Chào mừng bạn đến với Hoàng Bảo Cosmetics.');
+        return redirect()->intended(route('home'))->with('success', 'Đăng ký thành công! Chào mừng bạn đến với Shop Cosmetics.');
     }
 
     public function logout(Request $request)

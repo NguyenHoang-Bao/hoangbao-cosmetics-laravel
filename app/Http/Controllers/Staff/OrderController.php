@@ -17,23 +17,21 @@ class OrderController extends Controller
      */
     public const TRANSITIONS = OrderService::TRANSITIONS;
 
-    public const STATUS_LABELS = [
-        'pending'    => 'Chờ xác nhận',
-        'processing' => 'Đang xử lý',
-        'shipping'   => 'Đang giao hàng',
-        'completed'  => 'Hoàn thành',
-        'cancelled'  => 'Đã hủy',
-    ];
+    public const STATUS_LABELS = Order::STATUS_LABELS;
 
-    // Danh sách đơn hàng: lọc theo trạng thái, tìm theo mã đơn / tên / SĐT, lọc theo ngày
-    public function index(Request $request)
+    // Danh sách đơn hàng: lọc theo trạng thái, thanh toán, tìm theo mã đơn / tên / SĐT, lọc theo ngày
+    public function index(Request $request, OrderService $orderService)
     {
-        $status  = $request->query('status');
-        $keyword = trim((string) $request->query('keyword'));
+        $orderService->expirePendingPaymentOrders();
+
+        $status        = $request->query('status');
+        $paymentStatus = $request->query('payment_status');
+        $keyword       = trim((string) $request->query('keyword'));
 
         $orders = Order::query()
             ->withCount('details')
             ->when(isset(self::STATUS_LABELS[$status ?? '']), fn ($q) => $q->where('status', $status))
+            ->when(isset(Order::PAYMENT_STATUS_LABELS[$paymentStatus ?? '']), fn ($q) => $q->where('payment_status', $paymentStatus))
             ->when($keyword !== '', function ($q) use ($keyword) {
                 $q->where(function ($sub) use ($keyword) {
                     $sub->where('order_code', 'like', "%{$keyword}%")
@@ -52,19 +50,20 @@ class OrderController extends Controller
             ->pluck('total', 'status');
 
         return view('staff.orders.index', [
-            'orders'       => $orders,
-            'statusCounts' => $statusCounts,
-            'statusLabels' => self::STATUS_LABELS,
-            'currentStatus'=> $status,
+            'orders'        => $orders,
+            'statusCounts'  => $statusCounts,
+            'statusLabels'  => self::STATUS_LABELS,
+            'currentStatus' => $status,
         ]);
     }
 
-    // Chi tiết 1 đơn hàng: thông tin khách + các sản phẩm trong đơn
-    public function show(Order $order)
+    // Chi tiết 1 đơn hàng: thông tin khách + các sản phẩm trong đơn + lịch sử giao dịch SePay
+    public function show(Order $order, OrderService $orderService)
     {
-        $order->load(['details.product.brand', 'user']);
+        $order = $orderService->expireOrderIfOverdue($order);
+        $order->load(['details.product.brand', 'user', 'paymentTransactions' => fn ($q) => $q->latest()]);
 
-        $nextStatuses = self::TRANSITIONS[$order->status] ?? [];
+        $nextStatuses = $order->nextStatuses();
 
         return view('staff.orders.show', [
             'order'        => $order,
@@ -75,14 +74,14 @@ class OrderController extends Controller
 
     /**
      * Cập nhật trạng thái đơn.
-     *  - pending -> processing (Duyệt đơn): kiểm tra & TRỪ tồn kho.
+     *  - pending -> processing (Duyệt đơn): kiểm tra thanh toán (nếu chuyển khoản), kiểm tra & TRỪ tồn kho.
      *  - processing/shipping -> cancelled: HOÀN lại tồn kho đã trừ.
      *  - pending -> cancelled: chưa trừ kho nên không cần hoàn.
      */
     public function updateStatus(Request $request, Order $order, OrderService $service)
     {
         $validated = $request->validate([
-            'status'        => ['required', Rule::in(OrderService::nextStatuses($order->status))],
+            'status'        => ['required', Rule::in($order->nextStatuses())],
             'cancel_reason' => ['nullable', 'string', 'max:255'],
         ], [
             'status.required' => 'Vui lòng chọn trạng thái mới.',

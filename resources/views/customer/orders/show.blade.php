@@ -53,15 +53,25 @@
                                 <img src="{{ $item->product?->image_url ?? config('shop.placeholder') }}" alt="" class="hb-thumb" onerror="imgFallback(this)">
                                 <div class="flex-grow-1 hb-text-sm" style="min-width:0">
                                     @if($item->product)
-                                        <a href="{{ route('products.show', $item->product) }}" class="fw-semibold hb-text-gray-900 hb-hover-text-rose-600 d-block text-truncate">{{ $item->product->name }}</a>
+                                        <a href="{{ route('products.show', $item->product) }}" class="fw-semibold hb-text-gray-900 hb-hover-text-rose-600 d-block text-truncate">{{ $item->display_name }}</a>
                                     @else
-                                        <span class="fw-semibold">Sản phẩm đã ngừng bán</span>
+                                        <span class="fw-semibold">{{ $item->display_name }}</span>
                                     @endif
                                     <div class="hb-text-xs hb-text-gray-500">{{ number_format($item->price, 0, ',', '.') }}₫ × {{ $item->quantity }}</div>
                                 </div>
                                 <div class="fw-bold hb-text-sm">{{ number_format($item->subtotal, 0, ',', '.') }}₫</div>
                             </div>
                         @endforeach
+                        @if($order->discount_amount > 0)
+                            <div class="hb-summary-row pt-2 border-top">
+                                <span>Tạm tính</span>
+                                <span class="fw-semibold">{{ number_format($order->details->sum('subtotal'), 0, ',', '.') }}₫</span>
+                            </div>
+                            <div class="hb-summary-row">
+                                <span class="hb-text-rose-600">Mã giảm giá ({{ $order->voucher_code }})</span>
+                                <span class="fw-semibold hb-text-rose-600">-{{ number_format($order->discount_amount, 0, ',', '.') }}₫</span>
+                            </div>
+                        @endif
                         <div class="hb-summary-total">
                             <span class="fw-bold">Tổng tiền</span>
                             <span class="hb-text-xl hb-font-extrabold hb-text-rose-600">{{ number_format($order->total_amount, 0, ',', '.') }}₫</span>
@@ -76,6 +86,20 @@
                     <div class="mb-2"><span class="hb-text-gray-500">Điện thoại:</span> {{ $order->customer_phone }}</div>
                     <div class="mb-2"><span class="hb-text-gray-500">Địa chỉ:</span> {{ $order->customer_address }}</div>
                     <div class="mb-2"><span class="hb-text-gray-500">Thanh toán:</span> {{ $order->payment_label }}</div>
+                    <div class="mb-2">
+                        <span class="hb-text-gray-500">Trạng thái TT:</span>
+                        <span class="badge bg-{{ $order->payment_status_color }}">{{ $order->payment_status_label }}</span>
+                    </div>
+                    @if($order->paid_at)
+                        <div class="mb-2"><span class="hb-text-gray-500">Thanh toán lúc:</span> {{ $order->paid_at->format('H:i d/m/Y') }}</div>
+                    @endif
+                    @if($order->needsOnlinePayment())
+                        <div class="mt-3 pt-3 border-top">
+                            <a href="{{ route('checkout.payment', $order) }}" class="hb-btn hb-btn-primary w-100 py-2">
+                                Quét mã VietQR thanh toán
+                            </a>
+                        </div>
+                    @endif
                     @if($order->note && $order->status !== 'cancelled')
                         <div class="mb-2"><span class="hb-text-gray-500">Ghi chú:</span> <span class="hb-whitespace-pre-line">{{ $order->note }}</span></div>
                     @endif

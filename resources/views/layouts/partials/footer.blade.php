@@ -6,12 +6,12 @@
 
             <div class="hb-lg-col-span-2 d-flex hb-justify-center hb-lg-justify-start align-items-start">
                 <a href="{{ route('home') }}">
-                    <img src="{{ asset('assets/img/logo.png') }}" alt="Hoàng Bảo Cosmetics" class="hb-w-32 h-auto object-fit-contain">
+                    <img src="{{ asset('assets/img/logo.svg') }}" alt="Shop Cosmetics" class="h-auto object-fit-contain" style="max-height: 44px; width: auto;">
                 </a>
             </div>
 
             <div class="hb-lg-col-span-3">
-                <h5 class="hb-font-bold hb-text-gray-900 text-uppercase hb-tracking-wider hb-mb-4">HOÀNG BẢO COSMETICS</h5>
+                <h5 class="hb-font-bold hb-text-gray-900 text-uppercase hb-tracking-wider hb-mb-4">SHOP COSMETICS</h5>
                 <div class="hb-space-y-4 hb-text-sm hb-text-gray-600 hb-mb-6">
                     <p class="d-flex align-items-start gap-2">
                         <i data-icon="BsGeoAlt" class="hb-text-pink-500 hb-mt-1 flex-shrink-0"></i>
@@ -51,7 +51,7 @@
                     </p>
                     <p class="d-flex align-items-center gap-2 hb-text-sm hb-text-gray-600 hb-mb-4">
                         <i data-icon="BsEnvelope" class="hb-text-pink-500"></i>
-                        hbao4142@gmail.com
+                        contact@shopcosmetics.vn
                     </p>
                     <a href="{{ route('contact') }}" class="hb-text-pink-600 hb-hover-text-pink-700 hb-text-sm fw-semibold d-flex align-items-center gap-1">
                         <i data-icon="BsGeoAlt"></i> HỆ THỐNG CỬA HÀNG
@@ -60,7 +60,7 @@
             </div>
 
             <div class="hb-lg-col-span-2">
-                <h5 class="hb-font-bold hb-text-gray-900 text-uppercase hb-tracking-wider hb-mb-4">Về Hoàng Bảo Cosmetics</h5>
+                <h5 class="hb-font-bold hb-text-gray-900 text-uppercase hb-tracking-wider hb-mb-4">Về Shop Cosmetics</h5>
                 <ul class="hb-space-y-3 hb-text-sm hb-text-gray-600 list-unstyled">
                     <li><a href="{{ route('about') }}" class="hb-hover-text-pink-600 hb-transition-colors">Về chúng tôi</a></li>
                     <li><a href="{{ route('contact') }}" class="hb-hover-text-pink-600 hb-transition-colors">Liên hệ góp ý</a></li>
@@ -74,8 +74,8 @@
         <div class="hb-mt-12 hb-pt-8 hb-border-t hb-border-pink-200 d-flex hb-flex-col hb-md-flex-row hb-items-start hb-md-items-center justify-content-between gap-4">
             <div class="hb-text-sm hb-text-gray-600 hb-max-w-2xl">
                 <p class="fw-bold hb-text-gray-900 hb-mb-1">Thiên đường Mỹ phẩm Chính hãng giá tốt. Với hơn 100+ Thương hiệu đồng hành. Là chuỗi cửa hàng uy tín hàng đầu của các bạn trẻ tại TP.HCM.</p>
-                <p class="hb-mb-1">Công ty TNHH Hoàng Bảo Cosmetics - Giấy phép kinh doanh số 0123456789, cấp ngày 01/01/2026 bởi Sở Kế Hoạch và Đầu Tư TP.HCM.</p>
-                <p>© {{ date('Y') }} Hoàng Bảo Cosmetics. All rights reserved.</p>
+                <p class="hb-mb-1">Hệ thống Shop Cosmetics - Giấy phép kinh doanh số 0123456789, cấp ngày 01/01/2026 bởi Sở Kế Hoạch và Đầu Tư TP.HCM.</p>
+                <p>© {{ date('Y') }} Shop Cosmetics. All rights reserved.</p>
             </div>
 
             <div class="d-flex flex-column align-items-start gap-3">

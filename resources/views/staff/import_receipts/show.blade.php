@@ -22,7 +22,7 @@
         <div class="d-flex justify-content-between mb-4">
             <div>
                 <h4 class="mb-0">PHIẾU NHẬP KHO</h4>
-                <div class="text-muted">Hoàng Bảo Cosmetics</div>
+                <div class="text-muted">Shop Cosmetics</div>
             </div>
             <div class="text-end">
                 <div class="fs-5 fw-bold">{{ $importReceipt->receipt_code }}</div>

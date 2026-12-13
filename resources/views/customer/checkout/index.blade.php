@@ -16,10 +16,13 @@
             </div>
         @endguest
 
-        <form action="{{ route('checkout.store') }}" method="POST" novalidate>
-            @csrf
-            <div class="row g-4">
-                <div class="col-lg-7">
+        <div class="row g-4">
+            <div class="col-lg-7">
+                <form id="checkout-form" action="{{ route('checkout.store') }}" method="POST" novalidate>
+                    @csrf
+                    @if(!empty($voucher))
+                        <input type="hidden" name="voucher_code" value="{{ $voucher->code }}">
+                    @endif
                     <div class="hb-card">
                         <div class="hb-card-head"><h2 class="hb-text-lg fw-bold mb-0 d-flex align-items-center gap-2"><i data-icon="MapPin" data-size="18" class="hb-text-rose-500"></i> Thông tin nhận hàng</h2></div>
                         <div class="hb-card-body">
@@ -62,49 +65,98 @@
                             <label class="hb-pay-option">
                                 <input type="radio" name="payment_method" value="BANK_TRANSFER" @checked(old('payment_method') === 'BANK_TRANSFER')>
                                 <span>
-                                    <span class="d-block fw-bold hb-text-gray-900 d-flex align-items-center gap-2"><i data-icon="QrCode" data-size="16"></i> Chuyển khoản ngân hàng</span>
-                                    <span class="d-block hb-text-sm hb-text-gray-500">Vietcombank – STK 0359490221 – HOANG BAO COSMETICS. Nội dung: mã đơn hàng.</span>
+                                    <span class="d-block fw-bold hb-text-gray-900 d-flex align-items-center gap-2"><i data-icon="QrCode" data-size="16"></i> Chuyển khoản VietQR (Xác nhận tự động)</span>
+                                    <span class="d-block hb-text-sm hb-text-gray-500">{{ config('sepay.bank_name') }} – STK {{ config('sepay.account_no') }} – {{ config('sepay.account_name') }}. Quét mã QR, hệ thống tự duyệt đơn qua SePay.</span>
                                 </span>
                             </label>
                         </div>
                     </div>
-                </div>
+                </form>
+            </div>
 
-                <div class="col-lg-5">
-                    <div class="hb-card position-sticky" style="top: 140px;">
-                        <div class="hb-card-head d-flex justify-content-between align-items-center">
-                            <h2 class="hb-text-lg fw-bold mb-0">Đơn hàng ({{ $items->sum('quantity') }})</h2>
-                            <a href="{{ route('cart.index') }}" class="hb-text-sm fw-semibold hb-text-rose-600">Sửa giỏ</a>
-                        </div>
-                        <div class="hb-card-body">
-                            <div class="d-flex flex-column gap-3 mb-3" style="max-height: 320px; overflow-y: auto;">
-                                @foreach($items as $item)
-                                    <div class="d-flex gap-3 align-items-center">
-                                        <div class="position-relative">
-                                            <img src="{{ $item->product->image_url }}" alt="" class="hb-thumb" style="width:56px;height:56px" onerror="imgFallback(this)">
-                                            <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-dark">{{ $item->quantity }}</span>
-                                        </div>
-                                        <div class="flex-grow-1 hb-text-sm" style="min-width:0">
-                                            <div class="fw-semibold text-truncate">{{ $item->product->name }}</div>
-                                            <div class="hb-text-gray-500 hb-text-xs">{{ number_format($item->product->price, 0, ',', '.') }}₫ × {{ $item->quantity }}</div>
-                                        </div>
-                                        <div class="fw-bold hb-text-sm">{{ number_format($item->subtotal, 0, ',', '.') }}₫</div>
+            <div class="col-lg-5">
+                <div class="hb-card position-sticky" style="top: 140px;">
+                    <div class="hb-card-head d-flex justify-content-between align-items-center">
+                        <h2 class="hb-text-lg fw-bold mb-0">Đơn hàng ({{ $items->sum('quantity') }})</h2>
+                        <a href="{{ route('cart.index') }}" class="hb-text-sm fw-semibold hb-text-rose-600">Sửa giỏ</a>
+                    </div>
+                    <div class="hb-card-body">
+                        <div class="d-flex flex-column gap-3 mb-3" style="max-height: 300px; overflow-y: auto;">
+                            @foreach($items as $item)
+                                <div class="d-flex gap-3 align-items-center">
+                                    <div class="position-relative">
+                                        <img src="{{ $item->product->image_url }}" alt="" class="hb-thumb" style="width:56px;height:56px" onerror="imgFallback(this)">
+                                        <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-dark">{{ $item->quantity }}</span>
                                     </div>
-                                @endforeach
-                            </div>
-                            <div class="hb-summary-row"><span>Tạm tính</span><span class="fw-semibold hb-text-gray-900">{{ number_format($total, 0, ',', '.') }}₫</span></div>
-                            <div class="hb-summary-row"><span>Phí vận chuyển</span><span class="fw-semibold text-success">Miễn phí</span></div>
-                            <div class="hb-summary-total">
-                                <span class="fw-bold">Tổng thanh toán</span>
-                                <span class="hb-text-2xl hb-font-extrabold hb-text-rose-600">{{ number_format($total, 0, ',', '.') }}₫</span>
-                            </div>
-                            <button type="submit" class="hb-btn hb-btn-primary w-100 mt-4 py-3 text-uppercase">Đặt hàng</button>
-                            <p class="hb-text-xs hb-text-gray-500 text-center mt-3 mb-0">Đơn hàng sẽ ở trạng thái <strong>Chờ xác nhận</strong> cho tới khi nhân viên cửa hàng duyệt.</p>
+                                    <div class="flex-grow-1 hb-text-sm" style="min-width:0">
+                                        <div class="fw-semibold text-truncate">{{ $item->product->name }}</div>
+                                        <div class="hb-text-gray-500 hb-text-xs">{{ number_format($item->unit_price ?? $item->product->final_price, 0, ',', '.') }}₫ × {{ $item->quantity }}</div>
+                                    </div>
+                                    <div class="fw-bold hb-text-sm">{{ number_format($item->subtotal, 0, ',', '.') }}₫</div>
+                                </div>
+                            @endforeach
                         </div>
+
+                        {{-- Nhập mã giảm giá (Voucher) --}}
+                        <div class="border-top border-bottom py-3 mb-3">
+                            <label class="hb-label" for="voucher-code-input">Mã giảm giá (Voucher)</label>
+                            @if(!empty($voucherWarning))
+                                <div class="hb-text-xs text-danger mb-2">{{ $voucherWarning }}</div>
+                            @endif
+
+                            @if(!empty($voucher))
+                                <div class="d-flex align-items-center justify-content-between gap-2 p-2 rounded-3 hb-bg-rose-50 hb-border hb-border-rose-200">
+                                    <div class="hb-text-xs">
+                                        <span class="badge bg-danger font-monospace me-1">{{ $voucher->code }}</span>
+                                        <strong class="hb-text-rose-700">-{{ number_format($voucherDiscount, 0, ',', '.') }}₫</strong>
+                                        <div class="hb-text-gray-600 mt-1">{{ $voucher->name }}</div>
+                                    </div>
+                                    <form action="{{ route('checkout.voucher.remove') }}" method="POST" class="m-0">
+                                        @csrf @method('DELETE')
+                                        <button type="submit" class="hb-btn hb-btn-ghost-danger hb-text-xs px-2 py-1">Gỡ</button>
+                                    </form>
+                                </div>
+                            @else
+                                <form action="{{ route('checkout.voucher.apply') }}" method="POST" class="d-flex gap-2">
+                                    @csrf
+                                    <input id="voucher-code-input" type="text" name="voucher_code" class="hb-field py-2 text-uppercase" placeholder="Nhập mã (VD: SHOP10)" required>
+                                    <button type="submit" class="hb-btn hb-btn-dark py-2 px-3 text-nowrap">Áp dụng</button>
+                                </form>
+
+                                @if(!empty($availableVouchers) && $availableVouchers->isNotEmpty())
+                                    <div class="d-flex flex-wrap gap-1 mt-2">
+                                        @foreach($availableVouchers as $v)
+                                            <form action="{{ route('checkout.voucher.apply') }}" method="POST" class="m-0">
+                                                @csrf
+                                                <input type="hidden" name="voucher_code" value="{{ $v->code }}">
+                                                <button type="submit" class="hb-chip border-0" style="cursor: pointer;" title="{{ $v->name }} (Đơn tối thiểu {{ number_format($v->min_order_amount, 0, ',', '.') }}₫)">
+                                                    {{ $v->code }} · {{ $v->discount_label }}
+                                                </button>
+                                            </form>
+                                        @endforeach
+                                    </div>
+                                @endif
+                            @endif
+                        </div>
+
+                        <div class="hb-summary-row"><span>Tạm tính</span><span class="fw-semibold hb-text-gray-900">{{ number_format($total, 0, ',', '.') }}₫</span></div>
+                        @if(!empty($voucherDiscount) && $voucherDiscount > 0)
+                            <div class="hb-summary-row">
+                                <span class="hb-text-rose-600">Giảm giá ({{ $voucher->code }})</span>
+                                <span class="fw-semibold hb-text-rose-600">-{{ number_format($voucherDiscount, 0, ',', '.') }}₫</span>
+                            </div>
+                        @endif
+                        <div class="hb-summary-row"><span>Phí vận chuyển</span><span class="fw-semibold text-success">Miễn phí</span></div>
+                        <div class="hb-summary-total">
+                            <span class="fw-bold">Tổng thanh toán</span>
+                            <span class="hb-text-2xl hb-font-extrabold hb-text-rose-600">{{ number_format($grandTotal ?? $total, 0, ',', '.') }}₫</span>
+                        </div>
+                        <button type="submit" form="checkout-form" class="hb-btn hb-btn-primary w-100 mt-4 py-3 text-uppercase">Đặt hàng</button>
+                        <p class="hb-text-xs hb-text-gray-500 text-center mt-3 mb-0">Đơn hàng sẽ ở trạng thái <strong>Chờ xác nhận</strong> và giữ chỗ tồn kho ngay cho tới khi nhân viên duyệt.</p>
                     </div>
                 </div>
             </div>
-        </form>
+        </div>
     </div>
 </main>
 @endsection

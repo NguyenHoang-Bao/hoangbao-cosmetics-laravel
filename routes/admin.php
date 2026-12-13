@@ -5,7 +5,10 @@ use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\CategoryController;
 use App\Http\Controllers\Admin\BrandController;
 use App\Http\Controllers\Admin\ProductController;
+use App\Http\Controllers\Admin\PromotionController;
+use App\Http\Controllers\Admin\VoucherController;
 use App\Http\Controllers\Admin\OrderController;
+use App\Http\Controllers\Admin\TransactionController;
 use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\Admin\ContactController;
 
@@ -30,10 +33,22 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'role:admin'])->grou
     // Quản lý Product (CRUD đủ 7 action RESTful)
     Route::resource('products', ProductController::class);
 
-    // Quản lý Order (xem + cập nhật trạng thái)
+    // Quản lý Đợt sale / Flash Sale (CRUD + bật/tắt nhanh)
+    Route::resource('promotions', PromotionController::class)->except(['show']);
+    Route::patch('promotions/{promotion}/toggle', [PromotionController::class, 'toggle'])->name('promotions.toggle');
+
+    // Quản lý Mã giảm giá / Voucher (CRUD + bật/tắt nhanh)
+    Route::resource('vouchers', VoucherController::class)->except(['show']);
+    Route::patch('vouchers/{voucher}/toggle', [VoucherController::class, 'toggle'])->name('vouchers.toggle');
+
+    // Quản lý Order (xem + cập nhật trạng thái + xác nhận hoàn tiền)
     Route::get('orders', [OrderController::class, 'index'])->name('orders.index');
     Route::get('orders/{order}', [OrderController::class, 'show'])->name('orders.show');
     Route::patch('orders/{order}/status', [OrderController::class, 'updateStatus'])->name('orders.updateStatus');
+    Route::patch('orders/{order}/refund', [OrderController::class, 'markRefunded'])->name('orders.refund');
+
+    // Lịch sử giao dịch SePay Webhook (đối soát)
+    Route::get('transactions', [TransactionController::class, 'index'])->name('transactions.index');
 
     // Quản lý User (CRUD tài khoản + tạo Staff + khóa/mở khóa)
     Route::resource('users', UserController::class);

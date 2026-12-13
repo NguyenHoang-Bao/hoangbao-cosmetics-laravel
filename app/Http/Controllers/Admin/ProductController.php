@@ -8,15 +8,15 @@ use App\Http\Requests\UpdateProductRequest;
 use App\Models\Brand;
 use App\Models\Category;
 use App\Models\Product;
+use App\Services\PromotionService;
 use Illuminate\Http\Request;
-use Illuminate\Support\Str;
 
 class ProductController extends Controller
 {
     // Danh sách sản phẩm + tìm kiếm + lọc + sắp xếp + phân trang
-    public function index(Request $request)
+    public function index(Request $request, PromotionService $promotionService)
     {
-        $filters = $request->only(['search', 'category_id', 'brand_id', 'status', 'stock', 'sort']);
+        $filters = $request->only(['search', 'category_id', 'brand_id', 'status', 'stock', 'sale', 'sort']);
 
         $query = Product::with(['category', 'brand']); // Eager loading: tránh N+1 query
 
@@ -41,6 +41,12 @@ class ProductController extends Controller
             $query->where('stock', '<=', 0);
         } elseif (($filters['stock'] ?? null) === 'in') {
             $query->where('stock', '>', 0);
+        }
+        // Lọc theo trạng thái giảm giá (đợt sale đang chạy hoặc giảm giá thủ công)
+        if (($filters['sale'] ?? null) === 'on_sale') {
+            $promotionService->scopeOnSale($query);
+        } elseif (($filters['sale'] ?? null) === 'regular') {
+            $promotionService->scopeNotOnSale($query);
         }
 
         // Sắp xếp
@@ -75,7 +81,7 @@ class ProductController extends Controller
         // Dữ liệu đã được Form Request kiểm tra xong trước khi vào đến đây
         $data = $request->validated();
 
-        $data['slug'] = $this->makeUniqueSlug($data['name']);
+        $data['slug'] = $this->makeUniqueSlug(Product::class, $data['name'], null, 'san-pham');
         $data['original_price'] = $data['original_price'] ?? $data['price'];
 
         if ($request->hasFile('thumbnail')) {
@@ -97,8 +103,8 @@ class ProductController extends Controller
     {
         // load() = eager loading sau khi đã có model (Route Model Binding)
         $product->load(['category', 'brand'])
-            ->loadCount('orderDetails')
-            ->loadSum('orderDetails as total_sold', 'quantity');
+            ->loadCount(['orderDetails' => fn ($q) => $q->whereHas('order', fn ($o) => $o->whereIn('status', ['processing', 'shipping', 'completed']))])
+            ->loadSum(['orderDetails as total_sold' => fn ($q) => $q->whereHas('order', fn ($o) => $o->whereIn('status', ['processing', 'shipping', 'completed']))], 'quantity');
 
         return view('admin.products.show', compact('product'));
     }
@@ -117,9 +123,16 @@ class ProductController extends Controller
     {
         $data = $request->validated();
 
+        $reserved = $product->reservedStock();
+        if ((int) $data['stock'] < $reserved) {
+            return back()->withInput()->withErrors([
+                'stock' => "Tồn kho không được nhỏ hơn {$reserved} (số lượng đang giữ chỗ ở các đơn chờ xác nhận).",
+            ]);
+        }
+
         // Đổi tên thì tạo lại slug
         if ($data['name'] !== $product->name) {
-            $data['slug'] = $this->makeUniqueSlug($data['name'], $product->id);
+            $data['slug'] = $this->makeUniqueSlug(Product::class, $data['name'], $product->id, 'san-pham');
         }
         $data['original_price'] = $data['original_price'] ?? $data['price'];
 
@@ -152,23 +165,5 @@ class ProductController extends Controller
 
         return redirect()->route('admin.products.index')
             ->with('success', 'Xóa sản phẩm thành công!');
-    }
-
-    // ================== HÀM PHỤ ==================
-
-    // Tạo slug không trùng: "son-kem-li", nếu trùng thì "son-kem-li-2", "son-kem-li-3"...
-    private function makeUniqueSlug(string $name, ?int $ignoreId = null): string
-    {
-        $base = Str::slug($name);
-        $slug = $base;
-        $i = 2;
-
-        while (Product::where('slug', $slug)
-            ->when($ignoreId, fn ($q) => $q->where('id', '!=', $ignoreId))
-            ->exists()) {
-            $slug = $base . '-' . $i++;
-        }
-
-        return $slug;
     }
 }

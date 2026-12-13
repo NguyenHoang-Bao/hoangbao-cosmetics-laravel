@@ -6,6 +6,7 @@ use App\Http\Controllers\Customer\ProductController;
 use App\Http\Controllers\Customer\ContactController;
 use App\Http\Controllers\Customer\CartController;
 use App\Http\Controllers\Customer\CheckoutController;
+use App\Http\Controllers\Customer\PaymentController;
 use App\Http\Controllers\Customer\OrderHistoryController;
 use App\Http\Controllers\Customer\ProfileController;
 
@@ -21,21 +22,30 @@ Route::get('/about', [ContactController::class, 'about'])->name('about');
 Route::get('/contact', [ContactController::class, 'index'])->name('contact');
 Route::post('/contact', [ContactController::class, 'store'])->name('contact.store');
 
-// Bước 2 - Giỏ hàng Session (không bắt buộc đăng nhập)
-Route::get('/cart', [CartController::class, 'index'])->name('cart.index');
-Route::post('/cart/add/{product}', [CartController::class, 'add'])->name('cart.add');
-Route::patch('/cart/{product}', [CartController::class, 'update'])->name('cart.update');
-Route::delete('/cart/{product}', [CartController::class, 'remove'])->name('cart.remove');
-Route::delete('/cart', [CartController::class, 'clear'])->name('cart.clear');
+// Bước 2 - Giỏ hàng & Đặt hàng (cho Guest hoặc Customer active; chặn user bị khóa & Admin/Staff)
+Route::middleware('shop.access')->group(function () {
+    Route::get('/cart', [CartController::class, 'index'])->name('cart.index');
+    Route::post('/cart/add/{product}', [CartController::class, 'add'])->name('cart.add');
+    Route::patch('/cart/{product}', [CartController::class, 'update'])->name('cart.update');
+    Route::delete('/cart/{product}', [CartController::class, 'remove'])->name('cart.remove');
+    Route::delete('/cart', [CartController::class, 'clear'])->name('cart.clear');
 
-// Đặt hàng (khách vãng lai cũng đặt được, đơn lưu user_id = NULL)
-Route::get('/checkout', [CheckoutController::class, 'index'])->name('checkout.index');
-Route::post('/checkout', [CheckoutController::class, 'store'])->name('checkout.store');
-Route::get('/checkout/success/{order:order_code}', [CheckoutController::class, 'success'])->name('checkout.success');
+    // Đặt hàng (khách vãng lai cũng đặt được, đơn lưu user_id = NULL)
+    Route::get('/checkout', [CheckoutController::class, 'index'])->name('checkout.index');
+    Route::post('/checkout', [CheckoutController::class, 'store'])->name('checkout.store');
+    Route::post('/checkout/voucher', [CheckoutController::class, 'applyVoucher'])->name('checkout.voucher.apply');
+    Route::delete('/checkout/voucher', [CheckoutController::class, 'removeVoucher'])->name('checkout.voucher.remove');
+    Route::get('/checkout/payment/{order:order_code}', [PaymentController::class, 'show'])->name('checkout.payment');
+    Route::get('/checkout/payment/{order:order_code}/status', [PaymentController::class, 'status'])
+        ->middleware('throttle:60,1')->name('checkout.payment.status');
+    Route::patch('/checkout/payment/{order:order_code}/cancel', [PaymentController::class, 'cancel'])->name('checkout.payment.cancel');
+    Route::get('/checkout/success/{order:order_code}', [CheckoutController::class, 'success'])->name('checkout.success');
+});
 
 // Tra cứu đơn: đã đăng nhập -> lịch sử đơn; chưa đăng nhập -> tra theo mã đơn + SĐT
 Route::get('/order-tracking', [OrderHistoryController::class, 'index'])->name('orders.history');
-Route::get('/order-tracking/lookup', [OrderHistoryController::class, 'lookup'])->name('orders.lookup');
+Route::get('/order-tracking/lookup', [OrderHistoryController::class, 'lookup'])
+    ->middleware('throttle:20,1')->name('orders.lookup');
 
 // Chỉ khách hàng đã đăng nhập
 Route::middleware(['auth', 'role:customer'])->group(function () {

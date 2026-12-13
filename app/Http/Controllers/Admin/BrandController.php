@@ -5,7 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Brand;
 use Illuminate\Http\Request;
-use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 
 class BrandController extends Controller
 {
@@ -36,7 +36,7 @@ class BrandController extends Controller
 
         $brand = new Brand();
         $brand->name = $data['name'];
-        $brand->slug = Str::slug($data['name']);
+        $brand->slug = $this->makeUniqueSlug(Brand::class, $data['name'], null, 'thuong-hieu');
         $brand->logo_url = $request->hasFile('logo')
             ? $this->uploadImage($request->file('logo'), 'uploads/brands')
             : ($data['logo_url'] ?? null);
@@ -57,8 +57,10 @@ class BrandController extends Controller
     {
         $data = $this->validateBrand($request, $brand);
 
+        if ($data['name'] !== $brand->name) {
+            $brand->slug = $this->makeUniqueSlug(Brand::class, $data['name'], $brand->id, 'thuong-hieu');
+        }
         $brand->name = $data['name'];
-        $brand->slug = Str::slug($data['name']);
 
         if ($request->hasFile('logo')) {
             // Có upload logo mới -> xóa logo cũ (nếu là file upload) rồi lưu file mới
@@ -93,10 +95,8 @@ class BrandController extends Controller
     // Validation dùng chung cho store & update
     private function validateBrand(Request $request, ?Brand $brand = null): array
     {
-        $ignoreId = $brand?->id ?? 'NULL';
-
         return $request->validate([
-            'name'     => "required|string|max:255|unique:brands,name,{$ignoreId}",
+            'name'     => ['required', 'string', 'max:255', Rule::unique('brands', 'name')->ignore($brand?->id)],
             'logo'     => 'nullable|image|mimes:jpg,jpeg,png,webp|max:2048',
             'logo_url' => 'nullable|string|max:255',
         ], [

@@ -5,7 +5,7 @@
 @endphp
 <div class="staff-sidebar bg-dark text-white d-flex flex-column" style="min-width: 240px; min-height: 100vh;">
     <div class="p-3 border-bottom border-secondary">
-        <div class="fw-bold"><i class="bi bi-flower1 text-danger"></i> Hoàng Bảo Cosmetics</div>
+        <div class="fw-bold"><i class="bi bi-flower1 text-danger"></i> Shop Cosmetics</div>
         <small class="text-white-50">Khu vực Nhân viên</small>
     </div>
 

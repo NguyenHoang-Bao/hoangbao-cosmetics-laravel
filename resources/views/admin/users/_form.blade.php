@@ -7,7 +7,7 @@
         <x-input name="username" label="Tên đăng nhập" required :value="$user->username ?? ''" placeholder="nhanvien01" />
     </div>
     <div class="col-md-6">
-        <x-input name="email" label="Email" type="email" required :value="$user->email ?? ''" placeholder="nhanvien@hoangbaocosmetics.vn" />
+        <x-input name="email" label="Email" type="email" required :value="$user->email ?? ''" placeholder="nhanvien@shopcosmetics.vn" />
     </div>
     <div class="col-md-6">
         <x-input name="phone" label="Số điện thoại" :value="$user->phone ?? ''" placeholder="0912345678" />

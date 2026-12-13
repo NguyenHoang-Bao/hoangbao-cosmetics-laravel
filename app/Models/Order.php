@@ -9,14 +9,6 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Order extends Model
 {
-    public const STATUSES = [
-        'pending'    => 'Chờ xác nhận',
-        'processing' => 'Đang xử lý',
-        'shipping'   => 'Đang giao hàng',
-        'completed'  => 'Hoàn thành',
-        'cancelled'  => 'Đã hủy',
-    ];
-
     public const STATUS_LABELS = [
         'pending'    => 'Chờ xác nhận',
         'processing' => 'Đang xử lý',
@@ -25,18 +17,41 @@ class Order extends Model
         'cancelled'  => 'Đã hủy',
     ];
 
+    /** Alias của STATUS_LABELS để giữ tương thích ngược với các view cũ */
+    public const STATUSES = self::STATUS_LABELS;
+
     public const PAYMENT_LABELS = [
         'COD'           => 'Thanh toán khi nhận hàng (COD)',
-        'BANK_TRANSFER' => 'Chuyển khoản ngân hàng',
+        'BANK_TRANSFER' => 'Chuyển khoản VietQR (SePay)',
+    ];
+
+    public const PAYMENT_UNPAID         = 'unpaid';
+    public const PAYMENT_PENDING        = 'pending';
+    public const PAYMENT_PAID           = 'paid';
+    public const PAYMENT_EXPIRED        = 'expired';
+    public const PAYMENT_REFUND_PENDING = 'refund_pending';
+    public const PAYMENT_REFUNDED       = 'refunded';
+
+    public const PAYMENT_STATUS_LABELS = [
+        self::PAYMENT_UNPAID         => 'Chưa thanh toán',
+        self::PAYMENT_PENDING        => 'Chờ thanh toán QR',
+        self::PAYMENT_PAID           => 'Đã thanh toán',
+        self::PAYMENT_EXPIRED        => 'Hết hạn thanh toán',
+        self::PAYMENT_REFUND_PENDING => 'Chờ hoàn tiền',
+        self::PAYMENT_REFUNDED       => 'Đã hoàn tiền',
     ];
 
     protected $fillable = [
-        'order_code', 'user_id', 'customer_name', 'customer_phone', 'customer_address',
-        'total_amount', 'payment_method', 'status', 'note',
+        'order_code', 'user_id', 'voucher_id', 'voucher_code', 'customer_name', 'customer_phone', 'customer_address',
+        'total_amount', 'discount_amount', 'payment_method', 'payment_status', 'paid_at', 'payment_expired_at',
+        'status', 'note',
     ];
 
     protected $casts = [
-        'total_amount' => 'integer',
+        'total_amount'       => 'integer',
+        'discount_amount'    => 'integer',
+        'paid_at'            => 'datetime',
+        'payment_expired_at' => 'datetime',
     ];
 
     public function user(): BelongsTo
@@ -44,9 +59,54 @@ class Order extends Model
         return $this->belongsTo(User::class);
     }
 
+    public function voucher(): BelongsTo
+    {
+        return $this->belongsTo(Voucher::class);
+    }
+
     public function details(): HasMany
     {
         return $this->hasMany(OrderDetail::class);
+    }
+
+    public function paymentTransactions(): HasMany
+    {
+        return $this->hasMany(PaymentTransaction::class);
+    }
+
+    public function isBankTransfer(): bool
+    {
+        return $this->payment_method === 'BANK_TRANSFER';
+    }
+
+    public function isPaid(): bool
+    {
+        return $this->payment_status === self::PAYMENT_PAID;
+    }
+
+    public function isPaymentPending(): bool
+    {
+        return $this->payment_status === self::PAYMENT_PENDING;
+    }
+
+    public function isPaymentExpired(): bool
+    {
+        return $this->payment_status === self::PAYMENT_EXPIRED
+            || ($this->isBankTransfer()
+                && $this->status === 'pending'
+                && $this->isPaymentPending()
+                && $this->payment_expired_at !== null
+                && now()->greaterThanOrEqualTo($this->payment_expired_at));
+    }
+
+    /** Đơn chuyển khoản còn chờ quét QR thanh toán (chưa hết hạn, tổng tiền > 0) */
+    public function needsOnlinePayment(): bool
+    {
+        return $this->isBankTransfer()
+            && $this->status === 'pending'
+            && $this->isPaymentPending()
+            && $this->total_amount > 0
+            && !$this->isPaymentExpired();
     }
 
     public function getStatusLabelAttribute(): string
@@ -57,6 +117,31 @@ class Order extends Model
     public function getPaymentLabelAttribute(): string
     {
         return self::PAYMENT_LABELS[$this->payment_method] ?? $this->payment_method;
+    }
+
+    public function getPaymentStatusLabelAttribute(): string
+    {
+        $key = $this->payment_status ?: self::PAYMENT_UNPAID;
+
+        return self::PAYMENT_STATUS_LABELS[$key] ?? $key;
+    }
+
+    public function getPaymentStatusColorAttribute(): string
+    {
+        return match ($this->payment_status ?: self::PAYMENT_UNPAID) {
+            self::PAYMENT_PAID           => 'success',
+            self::PAYMENT_PENDING        => 'warning text-dark',
+            self::PAYMENT_EXPIRED        => 'secondary',
+            self::PAYMENT_REFUND_PENDING => 'danger',
+            self::PAYMENT_REFUNDED       => 'info text-dark',
+            default                      => 'light text-dark border',
+        };
+    }
+
+    /** Nội dung chuyển khoản không dấu gạch để mọi app ngân hàng giữ nguyên */
+    public function getTransferContentAttribute(): string
+    {
+        return strtoupper((string) preg_replace('/[^A-Za-z0-9]/', '', (string) $this->order_code));
     }
 
     /**
@@ -75,10 +160,10 @@ class Order extends Model
         };
     }
 
-    /** Khách chỉ được tự hủy khi đơn còn "Chờ xác nhận" (chưa trừ kho) */
+    /** Khách chỉ được tự hủy khi đơn còn "Chờ xác nhận" (chưa trừ kho) VÀ chưa thanh toán online */
     public function getCanCancelAttribute(): bool
     {
-        return $this->status === 'pending';
+        return $this->status === 'pending' && !$this->isPaid();
     }
 
     /**
@@ -87,7 +172,14 @@ class Order extends Model
      */
     public function nextStatuses(): array
     {
-        return OrderService::nextStatuses($this->status);
+        $next = OrderService::nextStatuses($this->status);
+
+        // Chặn duyệt thủ công đơn chuyển khoản khi khách chưa thanh toán
+        if ($this->status === 'pending' && $this->isBankTransfer() && !$this->isPaid()) {
+            $next = array_values(array_filter($next, fn (string $st) => $st !== 'processing'));
+        }
+
+        return $next;
     }
 
     /**
@@ -108,8 +200,10 @@ class Order extends Model
     /** Sinh mã đơn: HBC-yymmdd + 4 số ngẫu nhiên, đảm bảo không trùng */
     public static function generateCode(): string
     {
+        $prefix = strtoupper((string) preg_replace('/[^A-Za-z0-9]/', '', (string) config('sepay.order_prefix', 'HBC'))) ?: 'HBC';
+
         do {
-            $code = 'HBC-' . now()->format('ymd') . random_int(1000, 9999);
+            $code = $prefix . '-' . now()->format('ymd') . random_int(1000, 9999);
         } while (static::where('order_code', $code)->exists());
 
         return $code;

@@ -30,17 +30,25 @@
 
     <form method="GET" action="{{ route('admin.orders.index') }}" class="row g-2 mb-3">
         <input type="hidden" name="status" value="{{ $filters['status'] ?? '' }}">
-        <div class="col-12 col-lg-4">
+        <div class="col-12 col-lg-3">
             <input type="text" name="search" class="form-control form-control-sm"
                    placeholder="Mã đơn, tên hoặc SĐT khách..." value="{{ $filters['search'] ?? '' }}">
         </div>
-        <div class="col-6 col-lg-3">
+        <div class="col-12 col-lg-3">
+            <select name="payment_status" class="form-select form-select-sm">
+                <option value="">-- Trạng thái thanh toán --</option>
+                @foreach (\App\Models\Order::PAYMENT_STATUS_LABELS as $key => $label)
+                    <option value="{{ $key }}" @selected(($filters['payment_status'] ?? '') === $key)>{{ $label }}</option>
+                @endforeach
+            </select>
+        </div>
+        <div class="col-6 col-lg-2">
             <div class="input-group input-group-sm">
                 <span class="input-group-text">Từ</span>
                 <input type="date" name="from" class="form-control" value="{{ $filters['from'] ?? '' }}">
             </div>
         </div>
-        <div class="col-6 col-lg-3">
+        <div class="col-6 col-lg-2">
             <div class="input-group input-group-sm">
                 <span class="input-group-text">Đến</span>
                 <input type="date" name="to" class="form-control" value="{{ $filters['to'] ?? '' }}">
@@ -79,7 +87,10 @@
                         <td class="text-nowrap">{{ $order->created_at?->format('d/m/Y H:i') }}</td>
                         <td class="text-center">{{ $order->details_count }}</td>
                         <td class="text-end fw-semibold text-danger text-nowrap">{{ number_format($order->total_amount) }} đ</td>
-                        <td class="text-center"><span class="badge bg-light text-dark border">{{ $order->payment_method }}</span></td>
+                        <td class="text-center">
+                            <span class="badge bg-light text-dark border">{{ $order->payment_method }}</span>
+                            <div class="mt-1"><span class="badge bg-{{ $order->payment_status_color }}">{{ $order->payment_status_label }}</span></div>
+                        </td>
                         <td class="text-center"><span class="badge bg-{{ $order->status_color }}">{{ $order->status_label }}</span></td>
                         <td class="text-center">
                             <a href="{{ route('admin.orders.show', $order) }}" class="btn btn-sm btn-outline-dark py-0">

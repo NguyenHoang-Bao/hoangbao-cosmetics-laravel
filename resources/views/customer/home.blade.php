@@ -65,32 +65,42 @@
   </section>
 
   <!-- ====== FLASH SALE ====== -->
+  @if($flashSale->isNotEmpty())
   <section id="section-flash-sale" class="hb-pt-8">
     <div class="hb-container mx-auto hb-px-4 hb-sm-px-6 hb-lg-px-8">
       <div class="hb-bg-pink-50 hb-rounded-2xl hb-p-5 hb-sm-p-8 hb-border hb-border-rose-100">
         <div class="d-flex hb-flex-col hb-lg-flex-row hb-lg-items-center hb-lg-justify-between gap-3 hb-mb-6">
-          <h2 class="hb-text-2xl hb-sm-text-3xl hb-font-extrabold text-uppercase hb-tracking-wide hb-m-0 hb-text-rose-600">Flash sale</h2>
+          <div>
+            <h2 class="hb-text-2xl hb-sm-text-3xl hb-font-extrabold text-uppercase hb-tracking-wide hb-m-0 hb-text-rose-600">
+              {{ $activePromotion ? $activePromotion->name : 'Flash sale' }}
+            </h2>
+            @if($activePromotion && $activePromotion->description)
+              <p class="hb-text-xs hb-sm-text-sm hb-text-gray-600 mb-0 mt-1">{{ $activePromotion->description }}</p>
+            @endif
+          </div>
           <div class="hb-flex-1 hb-min-w-0 overflow-hidden">
+            @php $saleHighlight = $flashMaxDiscount > 0 ? "Giảm đến {$flashMaxDiscount}%" : 'Ưu đãi hot'; @endphp
             <div class="d-flex text-nowrap">
               <div class="hb-animate-marquee d-flex">
-                <span class="px-4 hb-text-sm fw-bold hb-text-rose-600">Giảm đến 60%</span>
+                <span class="px-4 hb-text-sm fw-bold hb-text-rose-600">{{ $saleHighlight }}</span>
                 <span class="px-4 hb-text-sm fw-bold hb-text-rose-600">Miễn phí vận chuyển</span>
                 <span class="px-4 hb-text-sm fw-bold hb-text-rose-600">Hàng chính hãng</span>
-                <span class="px-4 hb-text-sm fw-bold hb-text-rose-600">Giảm đến 60%</span>
+                <span class="px-4 hb-text-sm fw-bold hb-text-rose-600">{{ $saleHighlight }}</span>
                 <span class="px-4 hb-text-sm fw-bold hb-text-rose-600">Miễn phí vận chuyển</span>
                 <span class="px-4 hb-text-sm fw-bold hb-text-rose-600">Hàng chính hãng</span>
               </div>
               <div class="hb-animate-marquee d-flex" aria-hidden="true">
-                <span class="px-4 hb-text-sm fw-bold hb-text-rose-600">Giảm đến 60%</span>
+                <span class="px-4 hb-text-sm fw-bold hb-text-rose-600">{{ $saleHighlight }}</span>
                 <span class="px-4 hb-text-sm fw-bold hb-text-rose-600">Miễn phí vận chuyển</span>
                 <span class="px-4 hb-text-sm fw-bold hb-text-rose-600">Hàng chính hãng</span>
-                <span class="px-4 hb-text-sm fw-bold hb-text-rose-600">Giảm đến 60%</span>
+                <span class="px-4 hb-text-sm fw-bold hb-text-rose-600">{{ $saleHighlight }}</span>
                 <span class="px-4 hb-text-sm fw-bold hb-text-rose-600">Miễn phí vận chuyển</span>
                 <span class="px-4 hb-text-sm fw-bold hb-text-rose-600">Hàng chính hãng</span>
               </div>
             </div>
           </div>
-          <ul class="d-flex align-items-center justify-content-center gap-2">
+          @if($activePromotion)
+          <ul id="fs-countdown" data-countdown-end="{{ $activePromotion->end_at->toIso8601String() }}" class="d-flex align-items-center justify-content-center gap-2 list-unstyled mb-0">
             <li class="d-flex flex-column align-items-center hb-min-w-54px hb-bg-white hb-rounded-lg hb-px-3 hb-py-2 hb-shadow-sm hb-border hb-border-gray-100">
               <strong id="fs-days" class="hb-text-lg hb-font-extrabold hb-text-rose-600 hb-leading-none">00</strong>
               <small class="hb-text-11px fw-bold text-uppercase hb-text-gray-600 hb-mt-1">Ngày</small>
@@ -108,6 +118,7 @@
               <small class="hb-text-11px fw-bold text-uppercase hb-text-gray-600 hb-mt-1">Giây</small>
             </li>
           </ul>
+          @endif
         </div>
         <!-- Danh sách sản phẩm flash sale (Blade render từ CSDL) -->
         <div id="flash-sale-grid" class="d-grid hb-grid-cols-2 hb-sm-grid-cols-3 hb-lg-grid-cols-5 gap-3">
@@ -122,19 +133,22 @@
               <div class="hb-p-3_5">
                 <h3 class="hb-text-gray-900 hb-group-hover-text-rose-600 hb-transition-colors hb-text-15px fw-bold hb-mb-1_5 text-truncate">{{ $product->name }}</h3>
                 <div class="d-flex align-items-baseline gap-2 flex-wrap">
-                  <span class="hb-text-rose-600 hb-font-extrabold hb-text-base">{{ number_format($product->price, 0, ',', '.') }}₫</span>
-                  <span class="hb-text-gray-400 text-decoration-line-through hb-text-xs fw-medium">{{ number_format($product->original_price, 0, ',', '.') }}₫</span>
+                  <span class="hb-text-rose-600 hb-font-extrabold hb-text-base">{{ number_format($product->final_price, 0, ',', '.') }}₫</span>
+                  @if($product->on_sale)
+                    <span class="hb-text-gray-400 text-decoration-line-through hb-text-xs fw-medium">{{ number_format($product->display_original_price, 0, ',', '.') }}₫</span>
+                  @endif
                 </div>
               </div>
             </a>
           @endforeach
         </div>
         <div class="text-center hb-mt-8">
-          <a class="d-inline-block hb-border hb-border-rose-400 hb-text-rose-500 px-4 py-2 hb-font-semibold hb-hover-bg-rose-400 hb-hover-text-white hb-transition-colors" href="{{ route('products.index', ['sale' => 1]) }}">Xem tất cả »</a>
+          <a class="d-inline-block hb-border hb-border-rose-400 hb-text-rose-500 px-4 py-2 hb-font-semibold hb-hover-bg-rose-400 hb-hover-text-white hb-transition-colors" href="{{ $activePromotion ? route('products.index', ['promotion' => $activePromotion->slug]) : route('products.index', ['sale' => 1]) }}">Xem tất cả »</a>
         </div>
       </div>
     </div>
   </section>
+  @endif
 
   <!-- Danh muc noi bat cua categories -->
   <section class="hb-py-10 hb-px-4 hb-sm-px-6 hb-lg-px-8 hb-container mx-auto">
@@ -178,9 +192,9 @@
         </div>
         <p class="hb-text-xs hb-text-rose-600 fw-semibold text-center">BASE MAKE UP</p>
       </div>
-      <!-- Logo thương hiệu (Blade render từ bảng brands) -->
+      <!-- Logo thương hiệu (tối đa 18 = đúng 2 hàng × 9 cột) -->
       <div id="brand-grid" class="hb-flex-1 d-grid hb-grid-cols-3 hb-sm-grid-cols-5 hb-lg-grid-cols-9 gap-2">
-        @foreach($brands as $b)
+        @foreach($brands->take(18) as $b)
           {{-- Bấm logo -> lọc sản phẩm theo thương hiệu --}}
           <a href="{{ route('products.index', ['brand' => $b->id]) }}" class="d-flex flex-column align-items-center justify-content-center hb-bg-white hb-hover-bg-rose-50 hb-hover-shadow-md hb-hover-shadow-pink-100 hb-border hb-border-pink-100 hb-rounded-xl p-2 hb-aspect-square hb-group hb-transition-all hb-duration-200" title="{{ $b->name }}">
             <img src="{{ $b->logo }}" alt="{{ $b->name }}" loading="lazy" class="w-100 h-100 object-fit-contain hb-group-hover-scale-110 hb-transition-transform hb-duration-300">
@@ -260,9 +274,9 @@
           <div class="p-3">
             <h3 class="hb-text-gray-900 hb-group-hover-text-rose-600 hb-transition-colors hb-text-15px fw-bold hb-mb-1_5 text-truncate">{{ $product->name }}</h3>
             <div class="d-flex align-items-baseline gap-2 flex-wrap">
-              <span class="hb-text-rose-600 hb-font-extrabold hb-text-base hb-md-text-lg">{{ number_format($product->price, 0, ',', '.') }}₫</span>
+              <span class="hb-text-rose-600 hb-font-extrabold hb-text-base hb-md-text-lg">{{ number_format($product->final_price, 0, ',', '.') }}₫</span>
               @if($product->on_sale)
-                <span class="hb-text-gray-400 text-decoration-line-through hb-text-xs hb-md-text-sm fw-medium">{{ number_format($product->original_price, 0, ',', '.') }}₫</span>
+                <span class="hb-text-gray-400 text-decoration-line-through hb-text-xs hb-md-text-sm fw-medium">{{ number_format($product->display_original_price, 0, ',', '.') }}₫</span>
               @endif
             </div>
           </div>
@@ -330,7 +344,7 @@
       <div class="position-absolute hb-inset-0 hb-bg-black-60"></div>
     </div>
     <div class="position-relative hb-z-10 hb-container mx-auto hb-px-4 hb-sm-px-6 hb-lg-px-8 text-center text-white hb-max-w-4xl">
-      <span class="hb-text-xs hb-sm-text-sm hb-font-bold text-uppercase hb-tracking-4px hb-text-rose-300 hb-mb-3 d-block">CHUYỆN LÀM ĐẸP HOÀNG BẢO</span>
+      <span class="hb-text-xs hb-sm-text-sm hb-font-bold text-uppercase hb-tracking-4px hb-text-rose-300 hb-mb-3 d-block">CHUYỆN LÀM ĐẸP SHOP COSMETICS</span>
       <h2 class="hb-text-2xl hb-sm-text-4xl hb-md-text-5xl hb-font-extrabold text-white hb-leading-tight hb-md-leading-snug hb-mb-4 hb-tracking-tight">Bí Quyết Thanh Xuân<br class="hb-hidden hb-sm-inline"> Hành Trình Nuôi Dưỡng Làn Da Rạng Rỡ</h2>
       <p class="hb-text-sm hb-sm-text-base hb-md-text-lg hb-text-gray-200 hb-max-w-2xl hb-mx-auto hb-mb-8 hb-leading-relaxed hb-font-light">Gìn giữ vẻ đẹp thuần khiết nguyên bản từ những thành phần tự nhiên lành tính, an toàn tuyệt đối cho mọi làn da.</p>
       <div class="d-flex flex-column hb-gap-3_5 hb-max-w-3xl hb-mx-auto hb-mb-8 text-start">
@@ -356,7 +370,7 @@
       <div class="d-flex hb-flex-col hb-lg-flex-row hb-lg-items-end justify-content-between hb-mb-12 gap-4">
         <div>
           <span class="hb-text-xs hb-font-bold hb-text-gray-500 text-uppercase hb-tracking-widest d-block hb-mb-2">Dịch Vụ &amp; Trải Nghiệm</span>
-          <h2 class="hb-text-3xl hb-sm-text-4xl hb-font-extrabold hb-text-gray-900 hb-m-0 hb-tracking-tight">Trải Nghiệm Chu Đáo Tại Hoàng Bảo</h2>
+          <h2 class="hb-text-3xl hb-sm-text-4xl hb-font-extrabold hb-text-gray-900 hb-m-0 hb-tracking-tight">Trải Nghiệm Chu Đáo Tại Shop Cosmetics</h2>
         </div>
         <p class="hb-text-gray-600 hb-text-sm hb-md-text-15px hb-max-w-md hb-lg-text-right hb-leading-relaxed">Từ một thỏi son giao tận tay đến những bộ quà tặng chăm sóc da cao cấp, chúng tôi luôn chuẩn bị chu đáo để bạn an tâm làm đẹp.</p>
       </div>

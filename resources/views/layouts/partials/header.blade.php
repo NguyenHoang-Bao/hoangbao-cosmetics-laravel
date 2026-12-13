@@ -27,7 +27,7 @@
                 </button>
 
                 <a href="{{ route('home') }}" class="flex-shrink-0">
-                    <img src="{{ asset('assets/img/logo.png') }}" alt="logo" class="hb-w-28 hb-md-w-36 h-auto object-fit-contain">
+                    <img src="{{ asset('assets/img/logo.svg') }}" alt="Shop Cosmetics" class="hb-w-36 hb-md-w-44 h-auto object-fit-contain" style="max-height: 44px; width: auto;">
                 </a>
 
                 {{-- Tìm kiếm sản phẩm: GET /products?q=... --}}
@@ -156,7 +156,7 @@
     <div id="mobile-drawer" class="position-fixed hb-inset-y-0 hb-left-0 hb-w-80 hb-max-w-85vw hb-bg-white hb-z-9999 overflow-y-auto hb-shadow-2xl hb-transition-transform hb-duration-300 hb-ease-in-out hb--translate-x-full">
         <div class="d-flex align-items-center justify-content-between hb-px-5 hb-py-4 hb-bg-gradient-to-r hb-from-rose-500 hb-to-rose-600 text-white">
             <a href="{{ route('home') }}" class="d-block">
-                <img src="{{ asset('assets/img/logo.png') }}" alt="logo" class="hb-w-28 h-auto object-fit-contain hb-brightness-0 hb-invert">
+                <img src="{{ asset('assets/img/logo.svg') }}" alt="Shop Cosmetics" class="h-auto object-fit-contain hb-brightness-0 hb-invert" style="max-height: 36px; width: auto;">
             </a>
             <button type="button" data-close-menu class="p-1 rounded-pill text-white hb-hover-bg-white-20 hb-transition-colors hb-cursor-pointer" aria-label="Đóng menu">
                 <i data-icon="X" data-size="22"></i>

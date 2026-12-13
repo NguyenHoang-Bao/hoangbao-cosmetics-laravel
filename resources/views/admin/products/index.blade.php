@@ -39,14 +39,14 @@
                 @endforeach
             </select>
         </div>
-        <div class="col-4 col-xl-3">
+        <div class="col-4 col-xl-2">
             <select name="status" class="form-select form-select-sm">
                 <option value="">-- Trạng thái --</option>
                 <option value="active" @selected(($filters['status'] ?? '') === 'active')>Đang bán</option>
                 <option value="inactive" @selected(($filters['status'] ?? '') === 'inactive')>Ẩn</option>
             </select>
         </div>
-        <div class="col-4 col-xl-3">
+        <div class="col-4 col-xl-2">
             <select name="stock" class="form-select form-select-sm">
                 <option value="">-- Tồn kho --</option>
                 <option value="in" @selected(($filters['stock'] ?? '') === 'in')>Còn hàng</option>
@@ -55,6 +55,13 @@
             </select>
         </div>
         <div class="col-4 col-xl-3">
+            <select name="sale" class="form-select form-select-sm">
+                <option value="">-- Khuyến mãi --</option>
+                <option value="on_sale" @selected(($filters['sale'] ?? '') === 'on_sale')>Đang giảm giá</option>
+                <option value="regular" @selected(($filters['sale'] ?? '') === 'regular')>Không giảm giá</option>
+            </select>
+        </div>
+        <div class="col-6 col-xl-2">
             <select name="sort" class="form-select form-select-sm">
                 <option value="newest" @selected(($filters['sort'] ?? '') === 'newest')>Mới nhất</option>
                 <option value="price_asc" @selected(($filters['sort'] ?? '') === 'price_asc')>Giá ↑</option>
@@ -63,7 +70,7 @@
                 <option value="stock_asc" @selected(($filters['sort'] ?? '') === 'stock_asc')>Tồn kho ↑</option>
             </select>
         </div>
-        <div class="col-12 col-xl-3 d-flex gap-2">
+        <div class="col-6 col-xl-3 d-flex gap-2">
             <button class="btn btn-sm btn-dark flex-grow-1" type="submit"><i class="bi bi-funnel"></i> Lọc</button>
             @if (array_filter($filters))
                 <a href="{{ route('admin.products.index') }}" class="btn btn-sm btn-outline-secondary">Xóa</a>
@@ -104,9 +111,14 @@
                         <td>{{ $product->category?->name ?? '—' }}</td>
                         <td>{{ $product->brand?->name ?? '—' }}</td>
                         <td class="text-end text-nowrap">
-                            <div class="fw-semibold text-danger">{{ number_format($product->price) }} đ</div>
+                            <div class="fw-semibold text-danger">{{ number_format($product->final_price) }} đ</div>
                             @if ($product->discount_percent > 0)
-                                <div class="small text-secondary text-decoration-line-through">{{ number_format($product->original_price) }} đ</div>
+                                <div class="small text-secondary text-decoration-line-through">{{ number_format($product->display_original_price) }} đ</div>
+                            @endif
+                            @if ($product->active_promotion)
+                                <span class="badge bg-warning text-dark mt-1" title="{{ $product->active_promotion->name }}">
+                                    <i class="bi bi-lightning-charge-fill"></i> {{ $product->active_promotion->discount_label }}
+                                </span>
                             @endif
                         </td>
                         <td class="text-center">

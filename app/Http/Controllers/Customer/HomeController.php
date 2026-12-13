@@ -6,20 +6,20 @@ use App\Http\Controllers\Controller;
 use App\Models\Brand;
 use App\Models\Category;
 use App\Models\Product;
+use App\Services\PromotionService;
 
 class HomeController extends Controller
 {
-    public function index()
+    public function index(PromotionService $promotionService)
     {
-        // Flash sale: 5 sản phẩm giảm giá sâu nhất
-        $flashSale = Product::active()
-            ->whereColumn('original_price', '>', 'price')
-            ->orderByRaw('(original_price - price) / original_price DESC')
-            ->take(5)
-            ->get();
+        // Đợt Flash Sale đang diễn ra (dữ liệu thật từ bảng promotions)
+        $activePromotion  = $promotionService->activeFlashSale();
+        $flashSale        = $promotionService->flashSaleProducts(5);
+        $flashMaxDiscount = (int) ($flashSale->max('discount_percent') ?? 0);
 
         // Hàng mới về: 8 sản phẩm mới nhất
         $newArrivals = Product::active()
+            ->whereHas('category', fn ($q) => $q->active())
             ->latest('id')
             ->take(8)
             ->get();
@@ -31,8 +31,21 @@ class HomeController extends Controller
             ->filter(fn ($c) => $c->banner_url)
             ->values();
 
-        $brands = Brand::orderBy('name')->get();
+        // Thương hiệu nổi bật: hiển thị đúng 2 hàng × 9 cột (tối đa 18 thương hiệu có logo)
+        $brands = Brand::whereNotNull('logo_url')
+            ->where('logo_url', '!=', '')
+            ->whereNotIn('slug', ['ngo-hong-phuc-1', 'peripera'])
+            ->orderBy('name')
+            ->take(18)
+            ->get();
 
-        return view('customer.home', compact('flashSale', 'newArrivals', 'categories', 'brands'));
+        return view('customer.home', compact(
+            'activePromotion',
+            'flashSale',
+            'flashMaxDiscount',
+            'newArrivals',
+            'categories',
+            'brands'
+        ));
     }
 }

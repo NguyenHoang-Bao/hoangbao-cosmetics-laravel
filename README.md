@@ -1,4 +1,4 @@
-# 💄 Hoàng Bảo Cosmetics
+# 💄 Shop Cosmetics
 
 Website bán mỹ phẩm xây dựng bằng Laravel, gồm 3 phân hệ **Khách hàng / Nhân viên / Quản trị (Admin)** với giao diện và phân quyền riêng.
 Điểm nhấn của dự án là **quy trình xử lý đơn hàng gắn chặt với tồn kho**: duyệt đơn thì trừ kho, hủy đơn đã duyệt thì hoàn kho, tất cả chạy trong transaction để không bị âm kho hay trừ trùng.
@@ -7,7 +7,7 @@ Website bán mỹ phẩm xây dựng bằng Laravel, gồm 3 phân hệ **Khách
 ![Laravel](https://img.shields.io/badge/Laravel-13-FF2D20?logo=laravel&logoColor=white)
 ![MySQL](https://img.shields.io/badge/MySQL-8-4479A1?logo=mysql&logoColor=white)
 ![Bootstrap](https://img.shields.io/badge/Bootstrap-5-7952B3?logo=bootstrap&logoColor=white)
-![Tests](https://img.shields.io/badge/tests-12%20passing-brightgreen)
+![Tests](https://img.shields.io/badge/tests-63%20passing-brightgreen)
 
 ## 📸 Ảnh chụp màn hình
 
@@ -100,13 +100,13 @@ cp .env.example .env
 php artisan key:generate
 ```
 
-Tạo database MySQL (ví dụ `hoangbao_cosmetics`) rồi sửa các dòng sau trong `.env` (file mẫu mặc định dùng SQLite):
+Tạo database MySQL (`hoangbao_cosmetics_laravel`) — các dòng dưới đây đã có sẵn trong `.env.example`, chỉ cần sửa mật khẩu nếu MySQL của bạn có mật khẩu:
 
 ```env
 DB_CONNECTION=mysql
 DB_HOST=127.0.0.1
 DB_PORT=3306
-DB_DATABASE=hoangbao_cosmetics
+DB_DATABASE=hoangbao_cosmetics_laravel
 DB_USERNAME=root
 DB_PASSWORD=
 ```
@@ -120,14 +120,13 @@ Mở http://127.0.0.1:8000.
 
 ### Tài khoản demo
 
-Seeder (`database/seeders/DatabaseSeeder.php`) tạo sẵn:
+Seeder (`database/seeders/DatabaseSeeder.php`) tạo sẵn 3 tài khoản (khớp với các nút đăng nhập nhanh trên trang `/login` và file SQL):
 
-| Vai trò | Email | Mật khẩu |
-|---|---|---|
-| Admin | `admin@hoangbao.com` | `password` |
-| Khách hàng | `customer@hoangbao.com` | `password` |
-
-> Tài khoản **Nhân viên không có sẵn trong seeder**: đăng nhập Admin → *Người dùng* → *Thêm mới* và chọn vai trò `staff`.
+| Vai trò | Tên đăng nhập | Email | Mật khẩu |
+|---|---|---|---|
+| Admin | `hoangbao_admin` | `admin@shopcosmetics.vn` | `123456` |
+| Nhân viên | `kho_hoangbao` | `kho@shopcosmetics.vn` | `123456` |
+| Khách hàng | `khach_an` | `nguyenvanan@gmail.com` | `123456` |
 
 ## ✅ Chạy test
 
@@ -135,7 +134,7 @@ Seeder (`database/seeders/DatabaseSeeder.php`) tạo sẵn:
 php artisan test
 ```
 
-Test dùng SQLite trong bộ nhớ (theo `phpunit.xml`) nên **không ảnh hưởng database MySQL thật**. Hiện có 12 test, bao phủ:
+Test dùng SQLite trong bộ nhớ (theo `phpunit.xml`) nên **không ảnh hưởng database MySQL thật**. Hiện có **63 test** (456 assertions), bao phủ:
 
 - Phân quyền: khách / người sai quyền bị chuyển hướng khỏi `/admin`.
 - Toàn bộ trang Admin render được (dashboard, danh mục, thương hiệu, sản phẩm, đơn, người dùng, liên hệ).
