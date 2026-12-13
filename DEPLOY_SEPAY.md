@@ -63,3 +63,25 @@ Hệ thống đã có cơ chế tự hủy lười (lazy-expire) khi có ngườ
 
 - Xem toàn bộ lịch sử giao dịch Webhook (thành công, chuyển thiếu tiền, chuyển muộn sau khi hết hạn, không khớp đơn) tại: `/admin/transactions`.
 - Khi hủy đơn đã thanh toán online, đơn tự động chuyển sang trạng thái **Chờ hoàn tiền** (`refund_pending`); sau khi chuyển trả tiền cho khách, Admin bấm **Xác nhận đã hoàn tiền** trên trang chi tiết đơn.
+
+
+## 6. CI/CD tự động Build Docker Image & Deploy AWS EC2 (giống `hoangbao-cosmetics-backend`)
+
+Repo đã tích hợp sẵn 2 GitHub Actions workflows:
+- `.github/workflows/ci.yml`: Tự động cài PHP 8.3, kiểm chứng cache Laravel & chạy toàn bộ PHPUnit tests khi push/PR.
+- `.github/workflows/cd.yml`: Khi CI xanh trên `main`, tự build Docker Image từ `Dockerfile`, push lên Docker Hub và SSH vào AWS EC2 chạy `docker compose -f docker-compose.prod.yml pull app && up -d`.
+
+### Khai báo 5 GitHub Secrets (Settings → Secrets and variables → Actions)
+- `DOCKERHUB_USERNAME`
+- `DOCKERHUB_TOKEN`
+- `EC2_HOST`
+- `EC2_USERNAME` (VD: `ubuntu`)
+- `EC2_SSH_KEY` (private key `.pem`)
+
+### Khởi chạy lần đầu trên AWS EC2
+```bash
+mkdir -p /home/ubuntu/hoangbao-cosmetics-laravel/data/uploads /home/ubuntu/hoangbao-cosmetics-laravel/data/storage_logs
+cd /home/ubuntu/hoangbao-cosmetics-laravel
+# Copy docker-compose.prod.yml và tạo file .env (nhớ đặt DB_HOST=mysql, SEPAY_API_KEY=...)
+docker compose -f docker-compose.prod.yml up -d
+```
