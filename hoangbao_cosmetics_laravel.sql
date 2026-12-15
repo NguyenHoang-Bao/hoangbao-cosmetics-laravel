@@ -337,7 +337,7 @@ CREATE TABLE `migrations` (
 
 LOCK TABLES `migrations` WRITE;
 /*!40000 ALTER TABLE `migrations` DISABLE KEYS */;
-INSERT INTO `migrations` VALUES (1,'0001_01_01_000000_create_users_table',1),(2,'0001_01_01_000001_create_cache_table',1),(3,'0001_01_01_000002_create_jobs_table',1),(4,'2024_01_01_000003_create_categories_table',1),(5,'2024_01_01_000004_create_brands_table',1),(6,'2024_01_01_000005_create_suppliers_table',1),(7,'2024_01_01_000006_create_products_table',1),(8,'2024_01_01_000007_create_import_receipts_table',1),(9,'2024_01_01_000008_create_import_receipt_details_table',1),(10,'2024_01_01_000009_create_orders_table',1),(11,'2024_01_01_000010_create_order_details_table',1),(12,'2024_01_01_000011_create_contacts_table',1),(13,'2024_01_01_000012_add_usage_ingredients_to_products_table',1),(14,'2026_01_01_000013_create_promotions_table',2),(15,'2026_01_01_000014_add_replied_status_to_contacts_table',3),(16,'2026_01_01_000015_add_quota_and_vouchers_tables',4),(17,'2026_01_01_000016_add_payment_tracking_and_sepay_tables',5),(18,'2026_12_15_000001_create_chat_tables',6),(19,'2026_12_15_000002_ensure_usage_ingredients_on_products_table',7),(20,'2026_12_15_000003_add_customer_email_to_orders_table',8);
+INSERT INTO `migrations` VALUES (1,'0001_01_01_000000_create_users_table',1),(2,'0001_01_01_000001_create_cache_table',1),(3,'0001_01_01_000002_create_jobs_table',1),(4,'2024_01_01_000003_create_categories_table',1),(5,'2024_01_01_000004_create_brands_table',1),(6,'2024_01_01_000005_create_suppliers_table',1),(7,'2024_01_01_000006_create_products_table',1),(8,'2024_01_01_000007_create_import_receipts_table',1),(9,'2024_01_01_000008_create_import_receipt_details_table',1),(10,'2024_01_01_000009_create_orders_table',1),(11,'2024_01_01_000010_create_order_details_table',1),(12,'2024_01_01_000011_create_contacts_table',1),(13,'2024_01_01_000012_add_usage_ingredients_to_products_table',1),(14,'2026_01_01_000013_create_promotions_table',2),(15,'2026_01_01_000014_add_replied_status_to_contacts_table',3),(16,'2026_01_01_000015_add_quota_and_vouchers_tables',4),(17,'2026_01_01_000016_add_payment_tracking_and_sepay_tables',5),(18,'2026_12_15_000001_create_chat_tables',6),(19,'2026_12_15_000002_ensure_usage_ingredients_on_products_table',7),(20,'2026_12_15_000003_add_customer_email_to_orders_table',8),(21,'2026_12_15_000004_create_reviews_table',9);
 /*!40000 ALTER TABLE `migrations` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -606,6 +606,45 @@ LOCK TABLES `promotions` WRITE;
 /*!40000 ALTER TABLE `promotions` DISABLE KEYS */;
 INSERT INTO `promotions` VALUES (1,'Flash Sale Cuối Tuần','flash-sale-cuoi-tuan','Giảm ngay 25% cho các dòng Kem Dưỡng Ẩm chính hãng đang có sẵn.','percent',25,'category',5,NULL,'2026-12-13 01:37:26','2026-12-15 03:37:26',1,50,0,'2026-12-13 03:37:26','2026-12-13 03:37:26'),(2,'Ưu Đãi Thuần Chay Cocoon','uu-dai-thuong-hieu-cocoon','Giảm trực tiếp 30.000đ cho toàn bộ mỹ phẩm thiên nhiên Cocoon.','fixed',30000,'brand',NULL,5,'2026-12-12 03:37:26','2026-12-18 03:37:26',1,NULL,0,'2026-12-13 03:37:26','2026-12-13 03:37:26'),(3,'Siêu Sale Tinh Chất & Serum','sieu-sale-tinh-chat-cuoi-thang','Chương trình sắp mở bán — giảm sâu 30% cho toàn bộ Tinh Chất & Serum.','percent',30,'category',4,NULL,'2026-12-17 03:37:26','2026-12-23 03:37:26',1,NULL,0,'2026-12-13 03:37:26','2026-12-13 03:37:26');
 /*!40000 ALTER TABLE `promotions` ENABLE KEYS */;
+UNLOCK TABLES;
+
+--
+-- Table structure for table `reviews`
+--
+
+DROP TABLE IF EXISTS `reviews`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `reviews` (
+  `id` bigint unsigned NOT NULL AUTO_INCREMENT,
+  `product_id` bigint unsigned NOT NULL,
+  `user_id` bigint unsigned NOT NULL,
+  `order_id` bigint unsigned DEFAULT NULL,
+  `rating` tinyint unsigned NOT NULL,
+  `comment` text COLLATE utf8mb4_unicode_ci NOT NULL,
+  `admin_reply` text COLLATE utf8mb4_unicode_ci,
+  `replied_at` timestamp NULL DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `reviews_product_id_user_id_unique` (`product_id`,`user_id`),
+  KEY `reviews_user_id_foreign` (`user_id`),
+  KEY `reviews_order_id_foreign` (`order_id`),
+  KEY `reviews_rating_index` (`rating`),
+  CONSTRAINT `reviews_order_id_foreign` FOREIGN KEY (`order_id`) REFERENCES `orders` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `reviews_product_id_foreign` FOREIGN KEY (`product_id`) REFERENCES `products` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `reviews_user_id_foreign` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB AUTO_INCREMENT=14 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Dumping data for table `reviews`
+--
+
+LOCK TABLES `reviews` WRITE;
+/*!40000 ALTER TABLE `reviews` DISABLE KEYS */;
+INSERT INTO `reviews` VALUES (1,1,5,1,5,'Kem dưỡng ẩm thấm nhanh, da mình hết khô rát sau vài ngày dùng. Hũ 435k dùng được khá lâu, sẽ mua lại.','Cảm ơn anh An đã tin tưởng và ủng hộ shop ạ! Chúc anh luôn có làn da khỏe đẹp.','2026-12-11 09:30:00','2026-12-10 20:15:00','2026-12-11 09:30:00'),(2,1,6,NULL,4,'Chất kem mịn, không bết dính. Mình dùng buổi tối thấy da mềm hơn rõ rệt. Trừ 1 sao vì hộp hơi to so với túi xách.',NULL,NULL,'2026-12-11 10:05:00','2026-12-11 10:05:00'),(3,1,7,NULL,5,'Mua cho mẹ dùng mà mẹ khen lắm, bảo da không còn căng nứt vào mùa lạnh.','Cảm ơn bạn Hương nhiều ạ, shop rất vui khi sản phẩm hợp với mẹ bạn!','2026-12-12 08:20:00','2026-12-11 18:40:00','2026-12-12 08:20:00'),(4,1,8,NULL,4,'Hàng chính hãng, seal kỹ, giao nhanh. Da nhạy cảm của mình dùng không thấy kích ứng.',NULL,NULL,'2026-12-12 14:30:00','2026-12-12 14:30:00'),(5,3,9,NULL,5,'Tuýp nhỏ gọn, tiện mang theo khi đi công tác. Dùng chung được cho cả da mặt và tay.',NULL,NULL,'2026-12-12 16:10:00','2026-12-12 16:10:00'),(6,11,6,2,5,'Hũ thiếc cổ điển, kem đặc nhưng vẫn dễ tán, mùa đông dùng cực thích.','Cảm ơn chị Mai đã ủng hộ shop!','2026-12-13 09:00:00','2026-12-12 21:00:00','2026-12-13 09:00:00'),(7,11,10,NULL,4,'Giá tốt, dùng bôi tay chân mùa khô rất ổn. Mùi hơi nồng nhẹ lúc mới thoa.',NULL,NULL,'2026-12-13 11:15:00','2026-12-13 11:15:00'),(8,2,7,3,5,'Dùng cho bé nhà mình, kem lành tính, không thấy bé bị mẩn đỏ.',NULL,NULL,'2026-12-13 15:45:00','2026-12-13 15:45:00'),(9,8,10,7,2,'Mình thấy tóc rụng không giảm nhiều sau 2 tuần dùng, mùi hơi nồng với mình. Hơi thất vọng.',NULL,NULL,'2026-12-14 08:30:00','2026-12-14 08:30:00'),(10,18,7,NULL,4,'Kem ủ tóc xả rất mượt, tóc bớt xơ sau khi gội. Hơi tốn thời gian chờ ủ.',NULL,NULL,'2026-12-14 10:20:00','2026-12-14 10:20:00'),(11,80,6,2,5,'Gel rửa mặt tạo bọt mịn, làm sạch dầu tốt mà không gây khô căng. Chai 400ml dùng rất lâu.',NULL,NULL,'2026-12-14 13:40:00','2026-12-14 13:40:00'),(12,5,9,6,5,'Sữa tắm gội thơm nhẹ hoa cúc, bé nhà mình thích lắm, dùng không cay mắt.','Cảm ơn chị Ngọc đã ủng hộ shop!','2026-12-14 17:00:00','2026-12-14 15:30:00','2026-12-14 17:00:00'),(13,97,8,4,5,'Màu nâu cam đất rất tôn da, lên màu mịn, không khô môi. Giữ màu tốt khi ăn uống.',NULL,NULL,'2026-12-15 09:10:00','2026-12-15 09:10:00');
+/*!40000 ALTER TABLE `reviews` ENABLE KEYS */;
 UNLOCK TABLES;
 
 --
