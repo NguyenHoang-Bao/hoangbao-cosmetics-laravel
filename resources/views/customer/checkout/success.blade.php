@@ -30,6 +30,9 @@
                     <span class="badge bg-{{ $order->payment_status_color }}">{{ $order->payment_status_label }}</span>
                 </div>
                 <div class="hb-summary-row"><span>Giao tới</span><span class="hb-text-gray-900 text-end ms-3">{{ $order->customer_address }}</span></div>
+                @if(!empty($order->customer_email))
+                    <div class="hb-summary-row"><span>Email xác nhận</span><span class="hb-text-gray-900">{{ $order->customer_email }}</span></div>
+                @endif
                 @if($order->discount_amount > 0)
                     <div class="hb-summary-row"><span class="hb-text-rose-600">Mã giảm giá ({{ $order->voucher_code }})</span><strong class="hb-text-rose-600">-{{ number_format($order->discount_amount, 0, ',', '.') }}₫</strong></div>
                 @endif

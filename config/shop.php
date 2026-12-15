@@ -17,4 +17,10 @@ return [
 
     // Số sản phẩm mỗi trang ở trang danh mục
     'per_page' => 12,
+
+    // Thông tin cửa hàng dùng cho chatbot / liên hệ
+    'hotline'    => '0359 490 221',
+    'email'      => 'hbao4142@gmail.com',
+    'address'    => '140 Lê Trọng Tấn, Tây Thạnh, Tân Phú, TP.HCM',
+    'open_hours' => '9:00 - 22:00 tất cả các ngày trong tuần',
 ];

@@ -4,6 +4,7 @@ use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\Customer\HomeController;
 use App\Http\Controllers\Customer\ProductController;
 use App\Http\Controllers\Customer\ContactController;
+use App\Http\Controllers\Customer\ChatController;
 use App\Http\Controllers\Customer\CartController;
 use App\Http\Controllers\Customer\CheckoutController;
 use App\Http\Controllers\Customer\PaymentController;
@@ -21,6 +22,10 @@ Route::get('/products/{product}', [ProductController::class, 'show'])->name('pro
 Route::get('/about', [ContactController::class, 'about'])->name('about');
 Route::get('/contact', [ContactController::class, 'index'])->name('contact');
 Route::post('/contact', [ContactController::class, 'store'])->name('contact.store');
+
+// Chatbot tư vấn: GET tải lịch sử, POST gửi tin (10 tin/phút — xem AppServiceProvider)
+Route::get('/chat', [ChatController::class, 'index'])->name('chat.index');
+Route::post('/chat', [ChatController::class, 'send'])->middleware('throttle:chat')->name('chat.send');
 
 // Bước 2 - Giỏ hàng & Đặt hàng (cho Guest hoặc Customer active; chặn user bị khóa & Admin/Staff)
 Route::middleware('shop.access')->group(function () {

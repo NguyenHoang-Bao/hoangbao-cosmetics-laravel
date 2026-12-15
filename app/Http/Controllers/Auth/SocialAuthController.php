@@ -100,6 +100,7 @@ class SocialAuthController extends AuthController
 
         Auth::login($user);
         $request->session()->regenerate();
+        $this->chat->handleLogin($request, $user->id);
 
         return redirect()->intended(route('home'))->with('success', 'Xin chào ' . $user->name . '!');
     }

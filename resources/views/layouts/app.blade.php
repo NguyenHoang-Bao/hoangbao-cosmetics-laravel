@@ -12,6 +12,7 @@
     <link rel="stylesheet" href="{{ asset('assets/css/vendor/bootstrap.min.css') }}" />
     <link rel="stylesheet" href="{{ asset('assets/css/style.css') }}" />
     <link rel="stylesheet" href="{{ asset('assets/css/hb-blade.css') }}" />
+    <link rel="stylesheet" href="{{ asset('assets/css/hb-chat.css') }}" />
     <title>@yield('title', 'Trang chủ') - Shop Cosmetics</title>
     <script>
         // Ảnh lỗi -> ảnh mặc định (khai báo trong <head> để ảnh lỗi sớm vẫn gọi được)
@@ -32,12 +33,14 @@
 
             @include('layouts.partials.footer')
             @include('layouts.partials.floating-contact')
+            @include('layouts.partials.chat-widget')
         </div>
     </div>
 
     <script src="{{ asset('assets/js/vendor/bootstrap.bundle.min.js') }}"></script>
     <script src="{{ asset('assets/js/icons.js') }}"></script>
     <script src="{{ asset('assets/js/hb-blade.js') }}"></script>
+    <script src="{{ asset('assets/js/hb-chat.js') }}"></script>
     @stack('scripts')
 </body>
 </html>

@@ -13,7 +13,9 @@ use App\Models\User;
 use App\Services\OrderService;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Schema;
 use RuntimeException;
 use Tests\TestCase;
 
@@ -229,5 +231,27 @@ class TechnicalFixesTest extends TestCase
             ->get(route('admin.products.index', ['sale' => 'regular']))
             ->assertOk()
             ->assertDontSee('Kem Sale 180k');
+    }
+
+    public function test_ensure_usage_ingredients_migration_is_idempotent_and_recovers_missing_columns(): void
+    {
+        $migration = require database_path('migrations/2026_12_15_000002_ensure_usage_ingredients_on_products_table.php');
+
+        // Khi cột đã tồn tại -> chạy lại không lỗi
+        $this->assertTrue(Schema::hasColumn('products', 'usage'));
+        $this->assertTrue(Schema::hasColumn('products', 'ingredients'));
+        $migration->up();
+
+        // Giả lập DB import từ file SQL cũ bị thiếu 2 cột usage & ingredients
+        Schema::table('products', function (Blueprint $table) {
+            $table->dropColumn(['usage', 'ingredients']);
+        });
+        $this->assertFalse(Schema::hasColumn('products', 'usage'));
+        $this->assertFalse(Schema::hasColumn('products', 'ingredients'));
+
+        // Chạy migration -> khôi phục đủ cả 2 cột
+        $migration->up();
+        $this->assertTrue(Schema::hasColumn('products', 'usage'));
+        $this->assertTrue(Schema::hasColumn('products', 'ingredients'));
     }
 }

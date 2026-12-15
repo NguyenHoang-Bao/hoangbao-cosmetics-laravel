@@ -1,4 +1,4 @@
-<div class="position-fixed hb-bottom-5 hb-right-5 hb-z-50 d-flex flex-column gap-2">
+<div class="position-fixed hb-bottom-5 hb-right-5 hb-z-50 d-flex flex-column gap-2 hb-contact-stack">
     <a href="tel:0359490221" class="hb-bg-green-500 text-white hb-w-10 hb-h-10 rounded-pill d-flex align-items-center justify-content-center hb-shadow-md hb-hover-bg-green-600 hb-transition-colors" aria-label="Call us">
         <i data-icon="BsTelephone" data-size="18"></i>
     </a>

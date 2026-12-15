@@ -11,6 +11,7 @@ use App\Models\Voucher;
 use App\Services\CartService;
 use App\Services\OrderService;
 use App\Services\PromotionService;
+use App\Services\ShopMailService;
 use App\Services\VoucherService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -111,6 +112,7 @@ class CheckoutController extends Controller
         $data = $request->validate([
             'customer_name'    => ['required', 'string', 'max:255'],
             'customer_phone'   => ['required', 'regex:/^0\d{9}$/'],
+            'customer_email'   => ['nullable', 'email', 'max:255'],
             'customer_address' => ['required', 'string', 'max:500'],
             'payment_method'   => ['required', Rule::in(array_keys(Order::PAYMENT_LABELS))],
             'note'             => ['nullable', 'string', 'max:1000'],
@@ -119,9 +121,15 @@ class CheckoutController extends Controller
             'customer_name.required'    => 'Vui lòng nhập họ tên người nhận.',
             'customer_phone.required'   => 'Vui lòng nhập số điện thoại.',
             'customer_phone.regex'      => 'Số điện thoại gồm 10 số, bắt đầu bằng 0.',
+            'customer_email.email'      => 'Địa chỉ email không hợp lệ.',
             'customer_address.required' => 'Vui lòng nhập địa chỉ nhận hàng.',
             'payment_method.required'   => 'Vui lòng chọn phương thức thanh toán.',
         ]);
+
+        $submittedEmail = trim((string) ($data['customer_email'] ?? ''));
+        $data['customer_email'] = $request->exists('customer_email')
+            ? ($submittedEmail !== '' ? $submittedEmail : null)
+            : auth()->user()?->email;
 
         // Dọn các đơn VietQR quá hạn trước khi kiểm tra tồn khả dụng / quota
         $orderService->expirePendingPaymentOrders();
@@ -288,9 +296,18 @@ class CheckoutController extends Controller
         // Cho phép khách vãng lai xem trang thanh toán QR & trang "đặt hàng thành công" của đơn vừa đặt
         session()->push('placed_orders', $order->order_code);
 
-        // Đơn chuyển khoản VietQR -> sang thẳng trang quét mã QR tự động xác nhận SePay
+        // Đơn chuyển khoản VietQR -> sang NGAY trang quét mã QR (chưa gửi mail ở bước này để không làm chậm redirect;
+        // email xác nhận sẽ tự gửi ngay sau khi SePay báo thanh toán thành công).
         if ($order->needsOnlinePayment()) {
             return redirect()->route('checkout.payment', $order);
+        }
+
+        // Đơn COD / đơn 0đ đã duyệt: gửi email xác nhận sau khi trả response (không chặn chuyển trang)
+        if (filled($order->customer_email)) {
+            $orderForMail = $order;
+            app()->terminating(static function () use ($orderForMail): void {
+                app(ShopMailService::class)->sendOrderConfirmation($orderForMail);
+            });
         }
 
         return redirect()->route('checkout.success', $order);

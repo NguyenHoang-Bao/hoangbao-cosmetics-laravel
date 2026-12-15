@@ -262,12 +262,24 @@ class SepayService
             $orderUpdate['note'] = trim(($order->note ? $order->note . "\n" : '') . $logLine);
             $order->update($orderUpdate);
 
-            return PaymentTransaction::create($baseAttributes + [
+            $tx = PaymentTransaction::create($baseAttributes + [
                 'order_id'           => $order->id,
                 'order_code_matched' => $order->order_code,
                 'status'             => $txStatus,
                 'note'               => $txNote,
             ]);
+
+            // Gửi email xác nhận thanh toán thành công sau khi commit & sau khi trả HTTP 200 cho SePay
+            if (filled($order->customer_email)) {
+                $paidOrder = $order->fresh('details');
+                DB::afterCommit(static function () use ($paidOrder): void {
+                    app()->terminating(static function () use ($paidOrder): void {
+                        app(ShopMailService::class)->sendOrderConfirmation($paidOrder);
+                    });
+                });
+            }
+
+            return $tx;
         });
     }
 

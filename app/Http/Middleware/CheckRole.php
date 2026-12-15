@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Services\Chat\ChatService;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -14,6 +15,10 @@ use Symfony\Component\HttpFoundation\Response;
  */
 class CheckRole
 {
+    public function __construct(private readonly ChatService $chat)
+    {
+    }
+
     public function handle(Request $request, Closure $next, string ...$roles): Response
     {
         $user = $request->user();
@@ -25,6 +30,7 @@ class CheckRole
         // Tài khoản bị khóa thì đăng xuất ngay
         if ($user->status === 'blocked') {
             Auth::logout();
+            $this->chat->forgetCurrentSession($request);
             $request->session()->invalidate();
             $request->session()->regenerateToken();
 

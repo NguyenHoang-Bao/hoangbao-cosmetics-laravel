@@ -41,6 +41,10 @@
                                     <input id="customer_phone" name="customer_phone" type="tel" class="hb-field @error('customer_phone') hb-input-invalid @enderror" value="{{ old('customer_phone', $user?->phone) }}" placeholder="0912345678" required>
                                 </div>
                                 <div class="col-12">
+                                    <label class="hb-label" for="customer_email">Email nhận xác nhận đơn hàng <span class="hb-text-gray-400 fw-normal">(không bắt buộc)</span></label>
+                                    <input id="customer_email" name="customer_email" type="email" class="hb-field @error('customer_email') hb-input-invalid @enderror" value="{{ old('customer_email', $user?->email) }}" placeholder="example@gmail.com">
+                                </div>
+                                <div class="col-12">
                                     <label class="hb-label" for="customer_address">Địa chỉ nhận hàng <span class="text-danger">*</span></label>
                                     <input id="customer_address" name="customer_address" class="hb-field @error('customer_address') hb-input-invalid @enderror" value="{{ old('customer_address') }}" placeholder="Số nhà, đường, phường/xã, quận/huyện, tỉnh/thành" required>
                                 </div>
@@ -151,7 +155,9 @@
                             <span class="fw-bold">Tổng thanh toán</span>
                             <span class="hb-text-2xl hb-font-extrabold hb-text-rose-600">{{ number_format($grandTotal ?? $total, 0, ',', '.') }}₫</span>
                         </div>
-                        <button type="submit" form="checkout-form" class="hb-btn hb-btn-primary w-100 mt-4 py-3 text-uppercase">Đặt hàng</button>
+                        <button id="checkout-submit-btn" type="submit" form="checkout-form" class="hb-btn hb-btn-primary w-100 mt-4 py-3 text-uppercase">
+                            {{ old('payment_method', 'COD') === 'BANK_TRANSFER' ? 'Thanh toán & hiện mã QR' : 'Đặt hàng' }}
+                        </button>
                         <p class="hb-text-xs hb-text-gray-500 text-center mt-3 mb-0">Đơn hàng sẽ ở trạng thái <strong>Chờ xác nhận</strong> và giữ chỗ tồn kho ngay cho tới khi nhân viên duyệt.</p>
                     </div>
                 </div>
@@ -160,3 +166,42 @@
     </div>
 </main>
 @endsection
+
+@push('scripts')
+<script>
+(function () {
+    const form = document.getElementById('checkout-form');
+    const submitBtn = document.getElementById('checkout-submit-btn');
+    if (!form || !submitBtn) return;
+
+    const getMethod = () => {
+        const checked = form.querySelector('input[name="payment_method"]:checked');
+        return checked ? checked.value : 'COD';
+    };
+
+    const syncLabel = () => {
+        if (submitBtn.disabled) return;
+        submitBtn.textContent = getMethod() === 'BANK_TRANSFER'
+            ? 'Thanh toán & hiện mã QR'
+            : 'Đặt hàng';
+    };
+
+    form.querySelectorAll('input[name="payment_method"]').forEach((radio) => {
+        radio.addEventListener('change', syncLabel);
+    });
+    syncLabel();
+
+    form.addEventListener('submit', function (event) {
+        if (submitBtn.dataset.submitting === '1') {
+            event.preventDefault();
+            return;
+        }
+        submitBtn.dataset.submitting = '1';
+        submitBtn.disabled = true;
+        submitBtn.textContent = getMethod() === 'BANK_TRANSFER'
+            ? 'Đang tạo mã VietQR...'
+            : 'Đang xử lý đơn hàng...';
+    });
+})();
+</script>
+@endpush

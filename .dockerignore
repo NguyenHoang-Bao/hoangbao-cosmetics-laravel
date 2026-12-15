@@ -3,6 +3,7 @@
 /storage/*.key
 /storage/logs/*.log
 .env
+*.sql
 .git
 .gitignore
 tests

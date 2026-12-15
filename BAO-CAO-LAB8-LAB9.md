@@ -128,25 +128,21 @@ Lưu ý: giới hạn 5 lần/phút tính cả lần đăng nhập đúng, nên 
 - [ ] Đã điền mã: đăng nhập bằng email chưa đăng ký thì vào được trang chủ; đăng xuất rồi đăng nhập lại vẫn được.
 - [ ] Đã điền mã: bấm Hủy ở trang Google/Facebook thì quay về /login kèm thông báo.
 
-## 7. Vấn đề còn lại, nhóm cần quyết định
+## 7. Trạng thái các vấn đề kỹ thuật đã rà soát
 
-Các mục này **chưa được sửa**.
+Các mục **7.1, 7.2, 7.3** đã được xử lý và kiểm chứng bằng `tests/Feature/TechnicalFixesTest.php`; một số mục cấu hình bên dưới giữ lại làm ghi chú triển khai.
 
-### 7.1. Tên khác nhau nhưng trùng slug gây lỗi 500
+### 7.1. [Đã sửa] Tên khác nhau nhưng trùng slug gây lỗi 500
 
-Đã tái hiện bằng test: có danh mục "Son môi", thêm tiếp "Son-môi" thì bị lỗi 500 (`UNIQUE constraint failed: categories.slug`). Thương hiệu cũng vậy ("La Roche" và "La-Roche"). Nguyên nhân: validate chỉ kiểm tra trùng `name`, còn cột `slug` cũng là unique. Lỗi này có từ trước đợt chỉnh sửa.
+Đã khắc phục bằng `Controller::makeUniqueSlug()` cho `CategoryController`, `BrandController`, `ProductController`, `PromotionController` (tự sinh `-2`, `-3`... thay vì lỗi 500) và kiểm chứng bằng `TechnicalFixesTest`.
 
-Hướng sửa: sinh slug không trùng cho danh mục và thương hiệu, giống hàm `makeUniqueSlug()` của sản phẩm.
+### 7.2. [Đã sửa] Dữ liệu seed đồng bộ sang mỹ phẩm
 
-### 7.2. Dữ liệu seed là quần áo, giao diện là mỹ phẩm
+Đã cập nhật `CategorySeeder`, `BrandSeeder`, `SupplierSeeder`, `ProductSeeder`, `PromotionSeeder`, `VoucherSeeder` sang dữ liệu mỹ phẩm khớp `Category::BANNERS` và ảnh Cloudinary, chạy lặp lại an toàn (idempotent).
 
-- `CategorySeeder`: `ao-thun`, `ao-so-mi`, `ao-khoac`, `quan-jeans`, `quan-tay`, `vay-dam`, `do-the-thao`, `phu-kien`. Không slug nào khớp `Category::BANNERS`, nên không có ảnh banner.
-- `BrandSeeder`: `hoang-bao`, `local-brand`, `urban-style`, `basic-co`, `trendy`, `minimal`.
-- `ProductSeeder`: 20 sản phẩm quần áo, không có ảnh.
+### 7.3. [Đã sửa] Tài khoản mẫu ở trang đăng nhập khớp `DatabaseSeeder`
 
-### 7.3. Tài khoản mẫu ở trang đăng nhập không khớp seeder
-
-Các nút trong `auth/login.blade.php` dùng `khach_an`, `kho_hoangbao`, `hoangbao_admin` (mật khẩu `123456`), đúng với database tạo từ file SQL. `DatabaseSeeder` chỉ tạo `admin@hoangbao.com` và `customer@hoangbao.com` (mật khẩu `password`), không có tài khoản nhân viên. Thành viên nào tạo database bằng seeder thì các nút này không đăng nhập được.
+`DatabaseSeeder` đã tạo sẵn đủ 3 tài khoản (`hoangbao_admin`, `kho_hoangbao`, `khach_an`, mật khẩu `123456`) khớp 3 nút đăng nhập nhanh trong `auth/login.blade.php`.
 
 ### 7.4. Cấu hình
 
@@ -155,7 +151,7 @@ Các nút trong `auth/login.blade.php` dùng `khach_an`, `kho_hoangbao`, `hoangb
 
 ### 7.5. Khác
 
-- Công dụng và Thành phần mới chỉ hiện ở trang chi tiết sản phẩm bên admin.
+- Công dụng và Thành phần đã hiển thị ở cả trang chi tiết sản phẩm phía khách hàng lẫn Admin; đã bổ sung migration an toàn `2026_12_15_000002_ensure_usage_ingredients_on_products_table` và đồng bộ file `hoangbao_cosmetics_laravel.sql`.
 - Trang 403 và 429 là trang mặc định của Laravel.
 - Tài khoản tạo từ Google/Facebook chưa có số điện thoại và không đổi được mật khẩu. Nếu đổi `APP_KEY`, các tài khoản này không đăng nhập lại được. Nếu đổi email trong hồ sơ, lần đăng nhập mạng xã hội sau sẽ tạo tài khoản mới.
 - `composer audit` báo cảnh báo bảo mật ở `laravel/framework` và vài gói `symfony/*` có sẵn (không phải gói mới cài). Nhóm cân nhắc cập nhật.

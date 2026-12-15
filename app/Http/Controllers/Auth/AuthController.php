@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Services\Chat\ChatService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
@@ -12,6 +13,10 @@ use Illuminate\Validation\Rule;
 
 class AuthController extends Controller
 {
+    public function __construct(protected readonly ChatService $chat)
+    {
+    }
+
     public function showLogin()
     {
         return view('auth.login');
@@ -53,6 +58,7 @@ class AuthController extends Controller
 
         Auth::login($user, $request->boolean('remember'));
         $request->session()->regenerate();
+        $this->chat->handleLogin($request, $user->id);
 
         $welcome = 'Xin chào ' . $user->name . '!';
 
@@ -104,6 +110,7 @@ class AuthController extends Controller
 
         Auth::login($user);
         $request->session()->regenerate();
+        $this->chat->handleLogin($request, $user->id);
 
         return redirect()->intended(route('home'))->with('success', 'Đăng ký thành công! Chào mừng bạn đến với Shop Cosmetics.');
     }
@@ -111,6 +118,7 @@ class AuthController extends Controller
     public function logout(Request $request)
     {
         Auth::logout();
+        $this->chat->forgetCurrentSession($request);
         $request->session()->invalidate();
         $request->session()->regenerateToken();
 

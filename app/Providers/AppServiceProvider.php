@@ -11,8 +11,11 @@ use App\Models\User;
 use App\Models\Voucher;
 use App\Services\CartService;
 use App\Services\PromotionService;
+use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Http\Request;
 use Illuminate\Pagination\Paginator;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
@@ -36,6 +39,19 @@ class AppServiceProvider extends ServiceProvider
 
         // Gate (Lab 9 BT09): quyền chung, không gắn với bản ghi nào. Dùng: @can('admin'), Gate::allows('admin')
         Gate::define('admin', fn (User $user) => $user->isAdmin());
+
+        // Giới hạn tần suất chatbot: 10 tin/phút/user (khách vãng lai tính theo IP)
+        RateLimiter::for('chat', function (Request $request) {
+            $key = $request->user()
+                ? 'user:' . $request->user()->id
+                : 'ip:' . $request->ip();
+
+            return Limit::perMinute(10)
+                ->by($key)
+                ->response(fn () => response()->json([
+                    'message' => 'Bạn gửi hơi nhanh. Vui lòng thử lại sau ít phút nhé.',
+                ], 429));
+        });
 
         // Dữ liệu dùng chung cho header/footer của layout khách hàng
         View::composer('layouts.partials.header', function ($view) {

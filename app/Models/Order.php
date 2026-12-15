@@ -42,7 +42,7 @@ class Order extends Model
     ];
 
     protected $fillable = [
-        'order_code', 'user_id', 'voucher_id', 'voucher_code', 'customer_name', 'customer_phone', 'customer_address',
+        'order_code', 'user_id', 'voucher_id', 'voucher_code', 'customer_name', 'customer_phone', 'customer_email', 'customer_address',
         'total_amount', 'discount_amount', 'payment_method', 'payment_status', 'paid_at', 'payment_expired_at',
         'status', 'note',
     ];
