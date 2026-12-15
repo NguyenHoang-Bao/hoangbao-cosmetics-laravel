@@ -35,25 +35,72 @@ class SepayService
 
     /**
      * Xác thực Header Authorization từ SePay Webhook.
-     * Hỗ trợ cả "Authorization: Apikey <KEY>" (mặc định SePay) và "Authorization: Bearer <KEY>".
+     * Hỗ trợ "Authorization: Apikey <KEY>" (mặc định SePay), "Authorization: Bearer <KEY>",
+     * fallback đọc REDIRECT_HTTP_AUTHORIZATION / apache_request_headers() khi chạy sau Apache/Proxy,
+     * và header X-Api-Key nếu proxy cắt mất Authorization.
      */
     public function verifyWebhookAuth(Request $request): bool
     {
+        return $this->diagnoseWebhookAuthFailure($request) === null;
+    }
+
+    /**
+     * Trả về mã lý do xác thực thất bại (không lộ giá trị key) để ghi log chẩn đoán,
+     * hoặc null nếu hợp lệ.
+     */
+    public function diagnoseWebhookAuthFailure(Request $request): ?string
+    {
         $expectedKey = trim((string) config('sepay.api_key', ''));
         if ($expectedKey === '') {
-            return false;
+            return 'missing_server_api_key';
         }
 
-        $header = trim((string) $request->header('Authorization', ''));
-        if ($header === '') {
-            return false;
+        $header = $this->extractAuthorizationHeader($request);
+        if ($header !== '') {
+            if (!preg_match('/^(?:Apikey|Bearer)\s+(.+)$/i', $header, $matches)) {
+                return 'invalid_authorization_format';
+            }
+
+            return hash_equals($expectedKey, trim($matches[1]))
+                ? null
+                : 'api_key_mismatch';
         }
 
-        if (preg_match('/^(?:Apikey|Bearer)\s+(.+)$/i', $header, $matches)) {
-            return hash_equals($expectedKey, trim($matches[1]));
+        $altKey = trim((string) $request->header('X-Api-Key', ''));
+        if ($altKey !== '') {
+            return hash_equals($expectedKey, $altKey)
+                ? null
+                : 'api_key_mismatch';
         }
 
-        return false;
+        return 'missing_authorization_header';
+    }
+
+    private function extractAuthorizationHeader(Request $request): string
+    {
+        foreach ([
+            $request->header('Authorization'),
+            $request->server('HTTP_AUTHORIZATION'),
+            $request->server('REDIRECT_HTTP_AUTHORIZATION'),
+        ] as $candidate) {
+            $value = trim((string) $candidate);
+            if ($value !== '') {
+                return $value;
+            }
+        }
+
+        if (function_exists('apache_request_headers')) {
+            $headers = @apache_request_headers();
+            if (is_array($headers)) {
+                foreach ($headers as $name => $value) {
+                    if (strcasecmp((string) $name, 'Authorization') === 0 && trim((string) $value) !== '') {
+                        return trim((string) $value);
+                    }
+                }
+            }
+        }
+
+        return '';
     }
 
     /**
@@ -270,10 +317,13 @@ class SepayService
             ]);
 
             // Gửi email xác nhận thanh toán thành công sau khi commit & sau khi trả HTTP 200 cho SePay
-            if (filled($order->customer_email)) {
+            if (filled($order->customer_email) && (bool) config('sepay.send_confirmation_mail', true)) {
                 $paidOrder = $order->fresh('details');
                 DB::afterCommit(static function () use ($paidOrder): void {
                     app()->terminating(static function () use ($paidOrder): void {
+                        if (! app()->runningInConsole() && function_exists('fastcgi_finish_request')) {
+                            @fastcgi_finish_request();
+                        }
                         app(ShopMailService::class)->sendOrderConfirmation($paidOrder);
                     });
                 });

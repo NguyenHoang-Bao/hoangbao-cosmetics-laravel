@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Services\Chat\ChatService;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -14,6 +15,10 @@ use Symfony\Component\HttpFoundation\Response;
  */
 class EnsureShopCustomerOrGuest
 {
+    public function __construct(private readonly ChatService $chat)
+    {
+    }
+
     public function handle(Request $request, Closure $next): Response
     {
         $user = $request->user();
@@ -24,6 +29,7 @@ class EnsureShopCustomerOrGuest
 
         if ($user->isBlocked()) {
             Auth::logout();
+            $this->chat->forgetCurrentSession($request);
             $request->session()->invalidate();
             $request->session()->regenerateToken();
 

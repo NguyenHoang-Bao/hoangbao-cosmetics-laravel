@@ -31,4 +31,7 @@ return [
 
     // URL tạo ảnh QR động của SePay
     'qr_base_url' => env('SEPAY_QR_BASE_URL', 'https://qr.sepay.vn/img'),
+
+    // Gửi email xác nhận ngay trong webhook (tắt nếu host chặn SMTP port 587 để tránh webhook bị timeout)
+    'send_confirmation_mail' => filter_var(env('SEPAY_SEND_CONFIRMATION_MAIL', true), FILTER_VALIDATE_BOOLEAN),
 ];

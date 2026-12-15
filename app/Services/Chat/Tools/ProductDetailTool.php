@@ -65,15 +65,18 @@ class ProductDetailTool extends ChatTool
             ];
         }
 
+        $finalPrice    = $product->final_price;
+        $originalPrice = $product->display_original_price;
+
         return [
             'found'   => true,
             'product' => [
                 'id'               => $product->id,
                 'name'             => $product->name,
                 'url'              => route('products.show', $product),
-                'price'            => (int) $product->price,
-                'price_text'       => number_format((int) $product->price, 0, ',', '.') . '₫',
-                'original_price'   => (int) $product->original_price,
+                'price'            => $finalPrice,
+                'price_text'       => number_format($finalPrice, 0, ',', '.') . '₫',
+                'original_price'   => $originalPrice,
                 'discount_percent' => $product->discount_percent,
                 'in_stock'         => $product->in_stock,
                 'stock'            => (int) $product->stock,

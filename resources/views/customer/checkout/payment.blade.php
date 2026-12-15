@@ -147,7 +147,9 @@
             <script>
                 (function () {
                     let remaining = {{ (int) $remainingSeconds }};
-                    const statusUrl = @json(route('checkout.payment.status', $order));
+                    // Dùng đường dẫn tương đối để luôn khớp đúng giao thức HTTPS & domain đang mở (tránh Mixed Content / CORS)
+                    const statusUrl = @json(route('checkout.payment.status', $order, false));
+                    const successFallbackUrl = @json(route('checkout.success', $order, false));
                     const countdownEl = document.getElementById('qr-countdown');
                     const statusBox = document.getElementById('payment-poll-status');
                     const checkBtn = document.getElementById('btn-check-now');
@@ -179,54 +181,96 @@
                             countdownEl.textContent = formatTime(remaining);
                         }
                         if (remaining <= 0 && !stopped) {
-                            checkStatus();
+                            checkStatus(false);
                         } else if (remaining > 0) {
                             remaining -= 1;
                         }
                     }
 
-                    async function checkStatus() {
+                    function setStatusMessage(className, text, withSpinner) {
+                        if (!statusBox) return;
+                        statusBox.className = className;
+                        statusBox.textContent = '';
+                        if (withSpinner) {
+                            const spinner = document.createElement('span');
+                            spinner.className = 'spinner-border spinner-border-sm text-secondary';
+                            spinner.setAttribute('role', 'status');
+                            spinner.setAttribute('aria-hidden', 'true');
+                            statusBox.appendChild(spinner);
+                        }
+                        const span = document.createElement('span');
+                        span.textContent = text;
+                        statusBox.appendChild(span);
+                    }
+
+                    async function checkStatus(manual) {
                         if (stopped) return;
                         try {
                             const res = await fetch(statusUrl, {
                                 headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+                                credentials: 'same-origin',
                                 cache: 'no-store'
                             });
-                            if (!res.ok) return;
+                            if (!res.ok) {
+                                if (manual) {
+                                    setStatusMessage(
+                                        'alert alert-warning border small mb-0 mt-3 d-flex align-items-center justify-content-center gap-2',
+                                        'Không thể kiểm tra trạng thái lúc này (HTTP ' + res.status + '). Vui lòng thử lại sau vài giây.',
+                                        false
+                                    );
+                                }
+                                return;
+                            }
                             const data = await res.json();
 
                             if (typeof data.remaining_seconds === 'number') {
                                 remaining = data.remaining_seconds;
                             }
 
-                            if (data.is_paid && data.redirect_url) {
+                            if (data.is_paid) {
                                 stopped = true;
-                                if (statusBox) {
-                                    statusBox.className = 'alert alert-success small mb-0 mt-3 fw-semibold';
-                                    statusBox.textContent = 'Thanh toán thành công! Đang chuyển trang...';
-                                }
-                                window.location.href = data.redirect_url;
+                                setStatusMessage(
+                                    'alert alert-success small mb-0 mt-3 fw-semibold',
+                                    'Thanh toán thành công! Đang chuyển trang...',
+                                    false
+                                );
+                                window.location.href = successFallbackUrl;
                                 return;
                             }
 
                             if (data.is_expired) {
                                 stopped = true;
                                 window.location.reload();
+                                return;
+                            }
+
+                            if (manual) {
+                                setStatusMessage(
+                                    'alert alert-light border small mb-0 mt-3 d-flex align-items-center justify-content-center gap-2',
+                                    'Chưa ghi nhận giao dịch mới — hệ thống sẽ tiếp tục tự động kiểm tra...',
+                                    true
+                                );
                             }
                         } catch (e) {
-                            // Bỏ qua lỗi mạng tạm thời, vòng polling sau sẽ tự thử lại
+                            if (manual) {
+                                setStatusMessage(
+                                    'alert alert-warning border small mb-0 mt-3 d-flex align-items-center justify-content-center gap-2',
+                                    'Kết nối tạm gián đoạn, hệ thống sẽ tự động thử lại...',
+                                    false
+                                );
+                            }
                         }
                     }
 
                     tickCountdown();
                     setInterval(tickCountdown, 1000);
-                    setInterval(checkStatus, 3000);
+                    setInterval(function () { checkStatus(false); }, 3000);
 
                     if (checkBtn) {
                         checkBtn.addEventListener('click', function () {
                             checkBtn.disabled = true;
                             checkBtn.textContent = 'Đang kiểm tra...';
-                            checkStatus().finally(function () {
+                            checkStatus(true).finally(function () {
                                 if (!stopped) {
                                     checkBtn.disabled = false;
                                     checkBtn.textContent = 'Tôi đã chuyển khoản';

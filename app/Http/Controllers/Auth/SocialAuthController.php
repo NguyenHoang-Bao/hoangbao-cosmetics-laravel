@@ -104,7 +104,16 @@ class SocialAuthController extends AuthController
         $request->session()->regenerate();
         $this->chat->handleLogin($request, $user->id);
 
-        return redirect()->intended(route('home'))->with('success', 'Xin chào ' . $user->name . '!');
+        $welcome = 'Xin chào ' . $user->name . '!';
+
+        if ($user->isCustomer()) {
+            return redirect()->intended(route('home'))->with('success', $welcome);
+        }
+
+        // Staff / Admin không quay lại trang khách mà vào khu vực quản lý
+        $request->session()->forget('url.intended');
+
+        return redirect($user->homeRoute())->with('success', $welcome);
     }
 
     private function driver(string $provider)

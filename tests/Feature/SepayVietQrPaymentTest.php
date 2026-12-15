@@ -9,7 +9,10 @@ use App\Models\Product;
 use App\Models\Promotion;
 use App\Models\User;
 use App\Models\Voucher;
+use App\Services\SepayService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Mail;
 use Tests\TestCase;
 
 class SepayVietQrPaymentTest extends TestCase
@@ -308,5 +311,84 @@ class SepayVietQrPaymentTest extends TestCase
         $this->assertSame('cancelled', $order->fresh()->status);
         $this->assertSame(Order::PAYMENT_UNPAID, $order->fresh()->payment_status);
         $this->assertSame(5, $this->product->fresh()->availableStock());
+    }
+
+    public function test_webhook_auth_supports_apache_redirect_header_x_api_key_and_diagnoses_failures(): void
+    {
+        $service = app(SepayService::class);
+
+        // 1. REDIRECT_HTTP_AUTHORIZATION (Apache/CGI rewrite fallback)
+        $apacheReq = Request::create('/api/webhooks/sepay', 'POST', [], [], [], [
+            'REDIRECT_HTTP_AUTHORIZATION' => 'Apikey TEST_SEPAY_SECRET_KEY',
+        ]);
+        $this->assertTrue($service->verifyWebhookAuth($apacheReq));
+        $this->assertNull($service->diagnoseWebhookAuthFailure($apacheReq));
+
+        // 2. X-Api-Key fallback khi proxy cắt header Authorization
+        $this->postJson(route('api.webhooks.sepay'), [
+            'id'             => 3001,
+            'transferType'   => 'out',
+            'transferAmount' => 0,
+        ], [
+            'X-Api-Key' => 'TEST_SEPAY_SECRET_KEY',
+        ])->assertOk()->assertJson(['success' => true, 'status' => PaymentTransaction::STATUS_IGNORED]);
+
+        // 3. Chẩn đoán lý do 401 rõ ràng
+        $missingHeader = Request::create('/api/webhooks/sepay', 'POST');
+        $this->assertSame('missing_authorization_header', $service->diagnoseWebhookAuthFailure($missingHeader));
+
+        $badFormat = Request::create('/api/webhooks/sepay', 'POST', [], [], [], [
+            'HTTP_AUTHORIZATION' => 'Basic abc123',
+        ]);
+        $this->assertSame('invalid_authorization_format', $service->diagnoseWebhookAuthFailure($badFormat));
+
+        $wrongKey = Request::create('/api/webhooks/sepay', 'POST', [], [], [], [
+            'HTTP_AUTHORIZATION' => 'Apikey WRONG',
+        ]);
+        $this->assertSame('api_key_mismatch', $service->diagnoseWebhookAuthFailure($wrongKey));
+
+        config(['sepay.api_key' => '']);
+        $this->assertSame('missing_server_api_key', $service->diagnoseWebhookAuthFailure($apacheReq));
+    }
+
+    public function test_payment_page_uses_relative_polling_url_and_can_disable_webhook_mail(): void
+    {
+        Mail::fake();
+        config(['sepay.send_confirmation_mail' => false]);
+
+        $this->actingAs($this->customer)
+            ->withSession(['cart' => [$this->product->id => 1]])
+            ->post(route('checkout.store'), [
+                'customer_name'    => 'Khách HTTPS',
+                'customer_phone'   => '0912345678',
+                'customer_email'   => 'https@test.vn',
+                'customer_address' => 'TP.HCM',
+                'payment_method'   => 'BANK_TRANSFER',
+            ]);
+
+        $order = Order::firstOrFail();
+
+        // Polling URL phải là đường dẫn tương đối để không bị Mixed Content khi chạy HTTPS
+        $relativeStatusUrl = route('checkout.payment.status', $order, false);
+        $this->actingAs($this->customer)
+            ->get(route('checkout.payment', $order))
+            ->assertOk()
+            ->assertSee(json_encode($relativeStatusUrl), false);
+
+        // Khi SEPAY_SEND_CONFIRMATION_MAIL=false -> vẫn duyệt đơn bình thường và không gọi SMTP
+        $this->postJson(route('api.webhooks.sepay'), [
+            'id'              => 3002,
+            'gateway'         => 'Vietcombank',
+            'transactionDate' => now()->format('Y-m-d H:i:s'),
+            'accountNumber'   => '0359490221',
+            'content'         => $order->transfer_content,
+            'transferType'    => 'in',
+            'transferAmount'  => (int) $order->total_amount,
+        ], [
+            'Authorization' => 'Apikey TEST_SEPAY_SECRET_KEY',
+        ])->assertOk();
+
+        $this->assertSame(Order::PAYMENT_PAID, $order->fresh()->payment_status);
+        Mail::assertNothingSent();
     }
 }

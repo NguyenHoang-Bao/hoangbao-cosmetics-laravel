@@ -64,6 +64,33 @@ Hệ thống đã có cơ chế tự hủy lười (lazy-expire) khi có ngườ
 - Xem toàn bộ lịch sử giao dịch Webhook (thành công, chuyển thiếu tiền, chuyển muộn sau khi hết hạn, không khớp đơn) tại: `/admin/transactions`.
 - Khi hủy đơn đã thanh toán online, đơn tự động chuyển sang trạng thái **Chờ hoàn tiền** (`refund_pending`); sau khi chuyển trả tiền cho khách, Admin bấm **Xác nhận đã hoàn tiền** trên trang chi tiết đơn.
 
+## 5.1 Khắc phục lỗi Webhook SePay khi deploy HTTPS (Railway / Cloudflare / VPS)
+
+Nếu SePay báo lỗi khi gọi webhook hoặc chuyển khoản xong trang QR không tự đổi trạng thái, kiểm tra nhanh 5 mục sau:
+
+1. **URL Webhook phải khớp đúng domain cuối cùng (không bị 301/302 redirect)**:
+   - Dùng thẳng `https://<domain-chinh>/api/webhooks/sepay` (không dùng `http://`, không dư dấu `/` ở cuối, khớp `www` hoặc non-`www`). Nếu server redirect 301, request `POST` sẽ mất body/header `Authorization`.
+   - Nếu deploy trên Railway và chưa gắn domain riêng, có thể dùng trực tiếp domain HTTPS miễn phí của Railway: `https://<ten-service>.up.railway.app/api/webhooks/sepay`.
+2. **Cloudflare chặn Webhook (403 / 522 / Challenge)**:
+   - Cloudflare → **SSL/TLS → Overview**: chọn **Full (strict)** (không dùng *Flexible*).
+   - Nếu bật proxy (mây cam), tạo **Security → WAF → Custom Rules** (hoặc Skip rule) cho phép bỏ qua Bot Fight Mode / Managed Challenge với `URI Path equals /api/webhooks/sepay` — hoặc tạm để DNS **DNS only** (mây xám) cho subdomain chạy trên Railway (Railway đã tự cấp SSL).
+3. **Lỗi `401 Unauthorized`**:
+   - Xem log container (`storage/logs/laravel.log` / Railway Deploy Logs) sẽ có trường `reason`:
+     - `missing_server_api_key`: chưa khai báo `SEPAY_API_KEY` trong Variables.
+     - `missing_authorization_header`: SePay chưa chọn kiểu chứng thực **API Key** hoặc reverse proxy cắt header `Authorization`.
+     - `api_key_mismatch`: `SEPAY_API_KEY` trên server không khớp API Key trong SePay Dashboard.
+4. **Lỗi Timeout / 524 do SMTP bị chặn (hay gặp trên Railway Free/Trial)**:
+   - Nếu host chặn outbound SMTP port 587, đặt `SEPAY_SEND_CONFIRMATION_MAIL=false` (hoặc `MAIL_MAILER=log`) trong Variables để webhook trả HTTP 200 tức thì cho SePay.
+5. **Kiểm tra nhanh endpoint Webhook từ PowerShell**:
+   ```powershell
+   Invoke-RestMethod -Method Post `
+     -Uri "https://ten-mien-cua-ban.com/api/webhooks/sepay" `
+     -Headers @{ Authorization = "Apikey <SEPAY_API_KEY>" } `
+     -ContentType "application/json" `
+     -Body '{"id":1,"transferType":"out","transferAmount":0}'
+   ```
+   Trả về `{"success":true,...,"status":"ignored"}` (HTTP 200) là HTTPS + xác thực Webhook đã thông hoàn toàn.
+
 
 ## 6. CI/CD tự động Build Docker Image & Deploy AWS EC2 (giống `hoangbao-cosmetics-backend`)
 

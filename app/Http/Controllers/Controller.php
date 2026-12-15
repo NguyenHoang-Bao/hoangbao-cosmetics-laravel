@@ -50,8 +50,9 @@ abstract class Controller
      */
     protected function uploadImage(UploadedFile $file, string $dir): string
     {
-        $fileName = time() . '_' . Str::slug(pathinfo($file->getClientOriginalName(), PATHINFO_FILENAME))
-            . '.' . $file->getClientOriginalExtension();
+        $slug = Str::slug(pathinfo($file->getClientOriginalName(), PATHINFO_FILENAME)) ?: 'image';
+        $ext  = strtolower($file->getClientOriginalExtension() ?: $file->guessExtension() ?: 'jpg');
+        $fileName = time() . '_' . Str::lower(Str::random(6)) . '_' . $slug . '.' . $ext;
 
         $file->move(public_path($dir), $fileName);
 

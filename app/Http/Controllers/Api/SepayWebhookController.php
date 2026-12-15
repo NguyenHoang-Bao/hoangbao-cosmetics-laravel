@@ -19,7 +19,8 @@ class SepayWebhookController extends Controller
     {
         if (!$sepayService->verifyWebhookAuth($request)) {
             Log::warning('SePay webhook unauthorized request', [
-                'ip' => $request->ip(),
+                'ip'     => $request->ip(),
+                'reason' => $sepayService->diagnoseWebhookAuthFailure($request),
             ]);
 
             return $this->jsonResponse([

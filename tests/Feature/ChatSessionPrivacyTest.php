@@ -115,4 +115,18 @@ class ChatSessionPrivacyTest extends TestCase
         // Phiên khách vãng lai được gắn vào tài khoản vừa đăng nhập
         $this->assertSame($user->id, $guest->fresh()->user_id);
     }
+
+    public function test_blocked_customer_visiting_shop_route_forgets_chat_cookie(): void
+    {
+        $user = User::factory()->create(['status' => 'blocked']);
+        $owned = $this->sessionOf($user, 'Hội thoại trước khi bị khóa');
+
+        $this->actingAs($user)
+            ->withCookie('hb_chat_token', $owned->token)
+            ->get(route('cart.index'))
+            ->assertRedirect(route('login'))
+            ->assertCookieExpired('hb_chat_token');
+
+        $this->assertGuest();
+    }
 }

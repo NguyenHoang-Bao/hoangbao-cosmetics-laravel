@@ -131,7 +131,7 @@ class Lab9SocialLoginTest extends TestCase
         $admin = User::factory()->admin()->create(['email' => 'sep@test.vn']);
 
         $this->fakeProvider('google', 'sep@test.vn');
-        $this->visitCallback('google')->assertRedirect(route('home'));
+        $this->visitCallback('google')->assertRedirect(route('admin.dashboard'));
         $this->assertAuthenticatedAs($admin);
         $this->post(route('logout'));
 
@@ -139,6 +139,15 @@ class Lab9SocialLoginTest extends TestCase
         $this->visitCallback('facebook')
             ->assertSessionHasErrors(['login' => 'Tài khoản quản trị / nhân viên vui lòng đăng nhập bằng mật khẩu.']);
         $this->assertGuest();
+    }
+
+    public function test_staff_can_login_with_verified_google_and_redirects_to_staff_dashboard(): void
+    {
+        $staff = User::factory()->create(['email' => 'nv@test.vn', 'role' => User::ROLE_STAFF]);
+
+        $this->fakeProvider('google', 'nv@test.vn');
+        $this->visitCallback('google')->assertRedirect(route('staff.dashboard'));
+        $this->assertAuthenticatedAs($staff);
     }
 
     public function test_blocked_social_user_cannot_login(): void

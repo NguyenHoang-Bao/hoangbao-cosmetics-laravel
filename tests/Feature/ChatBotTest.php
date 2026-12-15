@@ -6,6 +6,7 @@ use App\Models\Category;
 use App\Models\ChatMessage;
 use App\Models\ChatSession;
 use App\Models\Product;
+use App\Models\Promotion;
 use App\Services\Chat\Tools\ProductDetailTool;
 use App\Services\Chat\Tools\SearchProductsTool;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -274,6 +275,52 @@ class ChatBotTest extends TestCase
 
         $this->assertFalse($tool->run(['id' => $outStock->id], $session)['found']);
         $this->assertFalse($tool->run(['id' => 999999], $session)['found']);
+    }
+
+    public function test_chat_tools_use_promotional_final_price_consistently(): void
+    {
+        $category = $this->makeCategory();
+        $product = $this->makeProduct([
+            'category_id'    => $category->id,
+            'name'           => 'Serum Sale Flash',
+            'description'    => 'Serum kiềm dầu cho da dầu mụn.',
+            'price'          => 400000,
+            'original_price' => 400000,
+            'stock'          => 10,
+        ]);
+
+        Promotion::create([
+            'name'           => 'Flash Sale 30%',
+            'slug'           => 'flash-sale-30',
+            'discount_type'  => Promotion::TYPE_PERCENT,
+            'discount_value' => 30,
+            'scope'          => Promotion::SCOPE_CATEGORY,
+            'category_id'    => $category->id,
+            'start_at'       => now()->subHour(),
+            'end_at'         => now()->addDay(),
+            'is_active'      => true,
+        ]);
+
+        $session = ChatSession::create([]);
+
+        // Giá gốc 400k giảm 30% = 280k -> phải khớp ngân sách tối đa 300k
+        $search = app(SearchProductsTool::class)->run(
+            ['loai_da' => 'da dầu mụn', 'gia_toi_da' => 300000],
+            $session,
+        );
+
+        $this->assertSame(1, $search['count']);
+        $this->assertSame(280000, $search['products'][0]['price']);
+        $this->assertSame('280.000₫', $search['products'][0]['price_text']);
+        $this->assertSame(400000, $search['products'][0]['original_price']);
+        $this->assertSame(30, $search['products'][0]['discount_percent']);
+
+        $detail = app(ProductDetailTool::class)->run(['id' => $product->id], $session);
+        $this->assertTrue($detail['found']);
+        $this->assertSame(280000, $detail['product']['price']);
+        $this->assertSame('280.000₫', $detail['product']['price_text']);
+        $this->assertSame(400000, $detail['product']['original_price']);
+        $this->assertSame(30, $detail['product']['discount_percent']);
     }
 
     /* ---------- 5. Rate limit 10/phút ---------- */

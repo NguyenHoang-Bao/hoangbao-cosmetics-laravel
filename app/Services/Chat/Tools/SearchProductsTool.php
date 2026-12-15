@@ -4,7 +4,9 @@ namespace App\Services\Chat\Tools;
 
 use App\Models\ChatSession;
 use App\Models\Product;
+use App\Services\PromotionService;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 
@@ -105,19 +107,16 @@ class SearchProductsTool extends ChatTool
             : null;
 
         $groups = $this->skinGroups($loaiDa);
+        $hasRunningPromo = app(PromotionService::class)->runningPromotions()->isNotEmpty();
 
-        $products = $this->query($tuKhoa, $danhMuc, $giaToiDa, $groups)
-            ->limit(5)
-            ->get();
+        $products = $this->fetchProducts($tuKhoa, $danhMuc, $giaToiDa, $groups, $hasRunningPromo);
 
         $fallbackUsed = false;
 
         // Nếu khách nêu nhiều vấn đề (vd "da dầu mụn") mà không sản phẩm nào khớp tất cả,
         // thử lại theo vấn đề chính (nhóm đầu tiên) để vẫn có gợi ý hữu ích.
         if ($products->isEmpty() && count($groups) > 1) {
-            $products = $this->query($tuKhoa, $danhMuc, $giaToiDa, [$groups[0]])
-                ->limit(5)
-                ->get();
+            $products = $this->fetchProducts($tuKhoa, $danhMuc, $giaToiDa, [$groups[0]], $hasRunningPromo);
             $fallbackUsed = $products->isNotEmpty();
         }
 
@@ -165,6 +164,41 @@ class SearchProductsTool extends ChatTool
         }
 
         return $groups ?: [[$needle]];
+    }
+
+    /**
+     * Lấy tối đa 5 sản phẩm phù hợp. Khi có đợt sale đang chạy, lọc ngân sách và sắp xếp
+     * theo giá bán cuối cùng sau khuyến mãi (final_price) thay vì giá gốc trong DB.
+     *
+     * @param  array<int, array<int, string>>  $groups
+     * @return Collection<int, Product>
+     */
+    private function fetchProducts(
+        string $tuKhoa,
+        string $danhMuc,
+        ?float $giaToiDa,
+        array $groups,
+        bool $hasRunningPromo,
+    ): Collection {
+        if (! $hasRunningPromo) {
+            return $this->query($tuKhoa, $danhMuc, $giaToiDa, $groups)
+                ->limit(5)
+                ->get();
+        }
+
+        $products = $this->query($tuKhoa, $danhMuc, null, $groups)->get();
+
+        if ($giaToiDa !== null && $giaToiDa > 0) {
+            $products = $products->filter(fn (Product $p) => $p->final_price <= $giaToiDa);
+        }
+
+        return $products
+            ->sortBy([
+                fn (Product $p) => $p->final_price,
+                fn (Product $p) => $p->id,
+            ])
+            ->take(5)
+            ->values();
     }
 
     /** @param array<int, array<int, string>> $groups */
@@ -232,13 +266,16 @@ class SearchProductsTool extends ChatTool
     /** Dữ liệu gọn gửi cho LLM + widget hiển thị thẻ sản phẩm. */
     private function present(Product $p): array
     {
+        $finalPrice    = $p->final_price;
+        $originalPrice = $p->display_original_price;
+
         return [
             'id'               => $p->id,
             'name'             => $p->name,
             'url'              => route('products.show', $p),
-            'price'            => (int) $p->price,
-            'price_text'       => number_format((int) $p->price, 0, ',', '.') . '₫',
-            'original_price'   => (int) $p->original_price,
+            'price'            => $finalPrice,
+            'price_text'       => number_format($finalPrice, 0, ',', '.') . '₫',
+            'original_price'   => $originalPrice,
             'discount_percent' => $p->discount_percent,
             'in_stock'         => $p->in_stock,
             'stock'            => (int) $p->stock,

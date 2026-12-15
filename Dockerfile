@@ -12,10 +12,12 @@ RUN rm -f /etc/apache2/mods-enabled/mpm_event.load /etc/apache2/mods-enabled/mpm
           /etc/apache2/mods-enabled/mpm_worker.load /etc/apache2/mods-enabled/mpm_worker.conf \
     && a2enmod mpm_prefork rewrite
 
-# Cấu hình Apache trỏ DocumentRoot về thư mục public/ của Laravel
+# Cấu hình Apache trỏ DocumentRoot về thư mục public/ của Laravel + bật AllowOverride & truyền Authorization header
 ENV APACHE_DOCUMENT_ROOT=/var/www/html/public
 RUN sed -ri -e 's!/var/www/html!${APACHE_DOCUMENT_ROOT}!g' /etc/apache2/sites-available/*.conf \
-    && sed -ri -e 's!/var/www/!${APACHE_DOCUMENT_ROOT}!g' /etc/apache2/apache2.conf /etc/apache2/conf-available/*.conf
+    && sed -ri -e 's!/var/www/!${APACHE_DOCUMENT_ROOT}!g' /etc/apache2/apache2.conf /etc/apache2/conf-available/*.conf \
+    && printf '<Directory /var/www/html/public>\n    Options -Indexes +FollowSymLinks\n    AllowOverride All\n    Require all granted\n    SetEnvIf Authorization "(.*)" HTTP_AUTHORIZATION=$1\n</Directory>\n' > /etc/apache2/conf-available/laravel.conf \
+    && a2enconf laravel
 
 # Cài Composer
 COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
@@ -34,4 +36,4 @@ RUN composer dump-autoload --optimize \
 
 # Hỗ trợ biến PORT động (Render / Railway) hoặc mặc định 80
 EXPOSE 80
-CMD sh -c "mkdir -p public/uploads storage/logs storage/framework/cache storage/framework/sessions storage/framework/views bootstrap/cache && chown -R www-data:www-data public/uploads storage bootstrap/cache && (rm -f /etc/apache2/mods-enabled/mpm_event.* /etc/apache2/mods-enabled/mpm_worker.*; a2enmod mpm_prefork rewrite; echo '--- MPM enabled ---'; ls -l /etc/apache2/mods-enabled/ | grep mpm || true) && sed -i \"s/80/\${PORT:-80}/g\" /etc/apache2/sites-available/000-default.conf /etc/apache2/ports.conf && php artisan migrate --force && php artisan config:cache && php artisan route:cache && php artisan view:cache && apache2-foreground"
+CMD sh -c "mkdir -p public/uploads storage/logs storage/framework/cache storage/framework/sessions storage/framework/views bootstrap/cache && chown -R www-data:www-data public/uploads storage bootstrap/cache && (rm -f /etc/apache2/mods-enabled/mpm_event.* /etc/apache2/mods-enabled/mpm_worker.*; a2enmod mpm_prefork rewrite; echo '--- MPM enabled ---'; ls -l /etc/apache2/mods-enabled/ | grep mpm || true) && sed -ri \"s/^Listen [0-9]+/Listen \${PORT:-80}/\" /etc/apache2/ports.conf && sed -ri \"s/<VirtualHost \\*:[0-9]+>/<VirtualHost *:\${PORT:-80}>/\" /etc/apache2/sites-available/000-default.conf && php artisan migrate --force && php artisan config:cache && php artisan route:cache && php artisan view:cache && apache2-foreground"
