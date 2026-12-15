@@ -73,15 +73,17 @@ class SocialAuthController extends AuthController
         $user   = User::where('email', $email)->first();
 
         if ($user) {
-            // Admin / nhân viên chỉ đăng nhập bằng mật khẩu
-            if (!$user->isCustomer()) {
-                return $this->fail('Tài khoản quản trị / nhân viên vui lòng đăng nhập bằng mật khẩu.');
-            }
+            // Google đã xác minh chủ sở hữu email nên mọi tài khoản có sẵn email
+            // (kể cả admin / nhân viên) được đăng nhập bằng Google.
+            // Facebook không xác minh email nên vẫn chỉ cho customer dùng tài khoản do Facebook tạo ra.
+            if ($provider !== 'google') {
+                if (!$user->isCustomer()) {
+                    return $this->fail('Tài khoản quản trị / nhân viên vui lòng đăng nhập bằng mật khẩu.');
+                }
 
-            // Google đã xác minh chủ sở hữu email nên customer có sẵn email được đăng nhập bằng Google.
-            // Facebook không xác minh email nên vẫn chỉ nhận tài khoản do chính Facebook tạo ra.
-            if ($provider !== 'google' && !Hash::check($secret, $user->password)) {
-                return $this->fail('Email này đã có tài khoản. Vui lòng đăng nhập bằng mật khẩu.');
+                if (!Hash::check($secret, $user->password)) {
+                    return $this->fail('Email này đã có tài khoản. Vui lòng đăng nhập bằng mật khẩu.');
+                }
             }
 
             if ($user->isBlocked()) {
