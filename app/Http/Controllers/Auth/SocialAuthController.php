@@ -78,9 +78,9 @@ class SocialAuthController extends AuthController
                 return $this->fail('Tài khoản quản trị / nhân viên vui lòng đăng nhập bằng mật khẩu.');
             }
 
-            // Email đã có tài khoản không phải do chính tài khoản mạng xã hội này tạo ra:
-            // không tự gộp, vì trang đăng ký không xác minh email
-            if (!Hash::check($secret, $user->password)) {
+            // Google đã xác minh chủ sở hữu email nên customer có sẵn email được đăng nhập bằng Google.
+            // Facebook không xác minh email nên vẫn chỉ nhận tài khoản do chính Facebook tạo ra.
+            if ($provider !== 'google' && !Hash::check($secret, $user->password)) {
                 return $this->fail('Email này đã có tài khoản. Vui lòng đăng nhập bằng mật khẩu.');
             }
 
