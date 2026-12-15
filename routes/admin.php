@@ -11,6 +11,7 @@ use App\Http\Controllers\Admin\OrderController;
 use App\Http\Controllers\Admin\TransactionController;
 use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\Admin\ContactController;
+use App\Http\Controllers\Admin\ReviewController;
 
 // ==========================================
 // ADMIN ROUTES
@@ -57,4 +58,9 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'role:admin'])->grou
     // Hòm thư liên hệ (xem, đổi trạng thái, xóa)
     Route::resource('contacts', ContactController::class)->only(['index', 'show', 'destroy']);
     Route::patch('contacts/{contact}/status', [ContactController::class, 'updateStatus'])->name('contacts.updateStatus');
+
+    // Quản lý đánh giá sản phẩm (phản hồi / xóa)
+    Route::get('reviews', [ReviewController::class, 'index'])->name('reviews.index');
+    Route::post('reviews/{review}/reply', [ReviewController::class, 'reply'])->name('reviews.reply');
+    Route::delete('reviews/{review}', [ReviewController::class, 'destroy'])->name('reviews.destroy');
 });

@@ -13,6 +13,7 @@
         ['route' => 'admin.vouchers.index',   'pattern' => 'admin.vouchers.*',   'icon' => 'bi-ticket-perforated', 'label' => 'Mã giảm giá', 'badge' => $sidebarCounts['active_vouchers'] ?? 0],
         ['route' => 'admin.orders.index',     'pattern' => 'admin.orders.*',     'icon' => 'bi-receipt',      'label' => 'Đơn hàng',  'badge' => $sidebarCounts['pending_orders'] ?? 0],
         ['route' => 'admin.transactions.index', 'pattern' => 'admin.transactions.*', 'icon' => 'bi-qr-code-scan', 'label' => 'Giao dịch SePay', 'badge' => $sidebarCounts['attention_transactions'] ?? 0],
+        ['route' => 'admin.reviews.index',    'pattern' => 'admin.reviews.*',    'icon' => 'bi-star-half',    'label' => 'Đánh giá', 'badge' => $sidebarCounts['unreplied_reviews'] ?? 0],
         ['route' => 'admin.users.index',      'pattern' => 'admin.users.*',      'icon' => 'bi-people',       'label' => 'Tài khoản'],
         ['route' => 'admin.contacts.index',   'pattern' => 'admin.contacts.*',   'icon' => 'bi-envelope',     'label' => 'Liên hệ',   'badge' => $sidebarCounts['unread_contacts'] ?? 0],
     ];

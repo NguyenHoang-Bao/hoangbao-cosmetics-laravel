@@ -7,6 +7,7 @@ use App\Models\Contact;
 use App\Models\Order;
 use App\Models\PaymentTransaction;
 use App\Models\Promotion;
+use App\Models\Review;
 use App\Models\User;
 use App\Models\Voucher;
 use App\Services\CartService;
@@ -66,6 +67,7 @@ class AppServiceProvider extends ServiceProvider
             $view->with('sidebarCounts', [
                 'pending_orders'     => Order::where('status', 'pending')->count(),
                 'unread_contacts'    => Contact::where('status', 'unread')->count(),
+                'unreplied_reviews'  => Review::whereNull('admin_reply')->count(),
                 'running_promotions'     => Promotion::running()->count(),
                 'active_vouchers'        => Voucher::available()->count(),
                 'attention_transactions' => PaymentTransaction::whereIn('status', [

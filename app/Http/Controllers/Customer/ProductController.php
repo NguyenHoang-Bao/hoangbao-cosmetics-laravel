@@ -7,6 +7,7 @@ use App\Models\Brand;
 use App\Models\Category;
 use App\Models\Product;
 use App\Models\Promotion;
+use App\Models\Review;
 use App\Services\PromotionService;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\LengthAwarePaginator;
@@ -179,6 +180,28 @@ class ProductController extends Controller
             ->take(4)
             ->get();
 
-        return view('customer.products.show', compact('product', 'related'));
+        // Đánh giá sản phẩm
+        $reviews      = $product->reviews()->with('user:id,name')->latest()->get();
+        $reviewCount  = $reviews->count();
+        $averageRating = $reviewCount ? round((float) $reviews->avg('rating'), 1) : 0;
+
+        $hasReviewed = false;
+        $canReview   = false;
+        $user        = auth()->user();
+
+        if ($user && $user->isCustomer()) {
+            $hasReviewed = $reviews->contains(fn (Review $r) => $r->user_id === $user->id);
+
+            if (!$hasReviewed) {
+                $canReview = $product->orderDetails()
+                    ->whereHas('order', fn ($q) => $q->where('user_id', $user->id)->where('status', 'completed'))
+                    ->exists();
+            }
+        }
+
+        return view('customer.products.show', compact(
+            'product', 'related', 'reviews', 'reviewCount', 'averageRating',
+            'hasReviewed', 'canReview'
+        ));
     }
 }

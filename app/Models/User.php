@@ -51,6 +51,11 @@ class User extends Authenticatable
         return $this->hasMany(ImportReceipt::class);
     }
 
+    public function reviews(): HasMany
+    {
+        return $this->hasMany(Review::class);
+    }
+
     public function isAdmin(): bool
     {
         return $this->role === self::ROLE_ADMIN;

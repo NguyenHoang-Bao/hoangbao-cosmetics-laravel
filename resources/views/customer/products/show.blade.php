@@ -2,6 +2,22 @@
 
 @section('title', $product->name)
 
+@push('styles')
+<style>
+    .hb-review-stars { display: inline-flex; flex-direction: row-reverse; gap: 2px; }
+    .hb-review-stars input { position: absolute; opacity: 0; width: 0; height: 0; }
+    .hb-review-stars label { font-size: 30px; line-height: 1; color: #d1d5db; cursor: pointer; transition: color .15s; }
+    .hb-review-stars input:checked ~ label,
+    .hb-review-stars label:hover,
+    .hb-review-stars label:hover ~ label { color: #f59e0b; }
+    .hb-review-avatar {
+        width: 38px; height: 38px; border-radius: 50%;
+        background: #fff1f2; color: #e11d48; font-weight: 700;
+        display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+    }
+</style>
+@endpush
+
 @section('content')
 <main class="hb-bg-white hb-text-gray-900 min-vh-100 hb-py-10">
     <div class="hb-container mx-auto hb-px-4 hb-sm-px-6 hb-lg-px-8 hb-max-w-7xl">
@@ -39,10 +55,19 @@
 
                 <h1 class="hb-text-2xl hb-sm-text-3xl hb-font-bold hb-text-gray-900 hb-leading-snug hb-mb-3">{{ $product->name }}</h1>
 
-                <div class="d-flex align-items-center gap-2 hb-mb-5 hb-text-sm">
-                    <div class="d-flex hb-text-amber-400">
-                        @for($i = 0; $i < 5; $i++)<i data-icon="BsStarFill" data-size="14"></i>@endfor
+                <div class="d-flex align-items-center gap-2 hb-mb-5 hb-text-sm flex-wrap">
+                    <div class="d-flex hb-gap-0_5">
+                        @for($i = 1; $i <= 5; $i++)
+                            <i data-icon="BsStarFill" data-size="14" class="{{ $i <= round($averageRating) ? 'hb-text-amber-400' : 'hb-text-gray-300' }}"></i>
+                        @endfor
                     </div>
+                    <a href="#reviews" class="hb-text-gray-500 hb-hover-text-rose-600 hb-text-xs text-decoration-none">
+                        @if($reviewCount > 0)
+                            {{ number_format($averageRating, 1) }} ({{ $reviewCount }} đánh giá)
+                        @else
+                            Chưa có đánh giá
+                        @endif
+                    </a>
                     <span class="hb-text-gray-400">|</span>
                     @if($product->category)
                         <a href="{{ route('products.index', ['category' => $product->category->slug]) }}" class="hb-text-gray-500 hb-hover-text-rose-600">{{ $product->category->name }}</a>
@@ -163,6 +188,138 @@
                         <p class="hb-text-sm hb-sm-text-base hb-text-gray-600 hb-leading-relaxed hb-whitespace-pre-line hb-bg-gray-50-60 hb-p-5 hb-rounded-xl hb-border hb-border-gray-200 mb-0">{{ $product->ingredients }}</p>
                     </div>
                 @endif
+            </div>
+        </div>
+
+        {{-- Đánh giá sản phẩm --}}
+        <div id="reviews" class="hb-mt-16 hb-pt-8 hb-border-t hb-border-gray-200">
+            <div class="hb-max-w-4xl mx-auto">
+                <div class="d-flex flex-wrap justify-content-between align-items-center hb-gap-3 hb-mb-6">
+                    <h2 class="hb-text-xl hb-sm-text-2xl hb-font-bold hb-text-gray-900 mb-0 d-flex align-items-center gap-2">
+                        <i data-icon="BsStarFill" data-size="20" class="hb-text-amber-400"></i> Đánh giá sản phẩm
+                    </h2>
+                    @if($reviewCount > 0)
+                        <div class="d-flex align-items-center gap-2">
+                            <span class="hb-text-2xl hb-font-extrabold hb-text-gray-900">{{ number_format($averageRating, 1) }}</span>
+                            <div class="d-flex hb-gap-0_5">
+                                @for($i = 1; $i <= 5; $i++)
+                                    <i data-icon="BsStarFill" data-size="16" class="{{ $i <= round($averageRating) ? 'hb-text-amber-400' : 'hb-text-gray-300' }}"></i>
+                                @endfor
+                            </div>
+                            <span class="hb-text-sm hb-text-gray-500">({{ $reviewCount }} đánh giá)</span>
+                        </div>
+                    @endif
+                </div>
+
+                {{-- Form gửi đánh giá --}}
+                @if($hasReviewed)
+                    <div class="p-4 hb-rounded-xl hb-bg-gray-50 hb-border hb-border-gray-200 hb-mb-6 hb-text-sm hb-text-gray-600">
+                        <i data-icon="BsCheckCircleFill" data-size="16" class="hb-text-emerald-600 me-1"></i>
+                        Bạn đã đánh giá sản phẩm này rồi. Cảm ơn bạn!
+                    </div>
+                @elseif($canReview)
+                    <div class="p-4 hb-sm-p-5 hb-rounded-xl hb-bg-white hb-border hb-border-gray-200 hb-shadow-2xs hb-mb-6">
+                        <h3 class="hb-text-base hb-font-bold hb-text-gray-900 hb-mb-3">Viết đánh giá của bạn</h3>
+
+                        @if($errors->any())
+                            <div class="hb-form-errors hb-mb-4">
+                                @foreach($errors->all() as $error)
+                                    <div>• {{ $error }}</div>
+                                @endforeach
+                            </div>
+                        @endif
+
+                        <form action="{{ route('reviews.store', $product) }}" method="POST">
+                            @csrf
+                            <div class="hb-mb-4">
+                                <label class="d-block hb-text-xs hb-font-bold hb-text-gray-700 hb-mb-2">
+                                    Chọn số sao <span class="text-danger">*</span>
+                                </label>
+                                <div class="hb-review-stars">
+                                    @for($star = 5; $star >= 1; $star--)
+                                        <input type="radio" id="review-star-{{ $star }}" name="rating" value="{{ $star }}"
+                                               @checked((int) old('rating') === $star) required>
+                                        <label for="review-star-{{ $star }}" title="{{ $star }} sao">★</label>
+                                    @endfor
+                                </div>
+                            </div>
+
+                            <div class="hb-mb-4">
+                                <label for="review-comment" class="d-block hb-text-xs hb-font-bold hb-text-gray-700 hb-mb-2">
+                                    Nội dung đánh giá <span class="text-danger">*</span>
+                                </label>
+                                <textarea id="review-comment" name="comment" rows="4" required maxlength="1000"
+                                          class="form-control hb-text-sm"
+                                          placeholder="Chia sẻ cảm nhận của bạn về sản phẩm...">{{ old('comment') }}</textarea>
+                            </div>
+
+                            <button type="submit" class="hb-bg-rose-500 hb-hover-bg-rose-600 text-white hb-font-bold hb-py-2_5 hb-px-5 hb-rounded-lg hb-text-sm hb-border-0 hb-transition-colors d-inline-flex align-items-center gap-2">
+                                <i data-icon="BsStarFill" data-size="15"></i> Gửi đánh giá
+                            </button>
+                        </form>
+                    </div>
+                @elseif(!auth()->check())
+                    <div class="p-4 hb-rounded-xl hb-bg-gray-50 hb-border hb-border-gray-200 hb-mb-6 hb-text-sm hb-text-gray-600">
+                        Vui lòng <a href="{{ route('login') }}" class="hb-text-rose-600 hb-font-semibold">đăng nhập</a> và mua sản phẩm này để viết đánh giá.
+                    </div>
+                @elseif(auth()->user()->isCustomer())
+                    <div class="p-4 hb-rounded-xl hb-bg-gray-50 hb-border hb-border-gray-200 hb-mb-6 hb-text-sm hb-text-gray-600">
+                        Bạn cần có <strong>đơn hàng đã hoàn thành</strong> chứa sản phẩm này để viết đánh giá.
+                    </div>
+                @else
+                    <div class="p-4 hb-rounded-xl hb-bg-gray-50 hb-border hb-border-gray-200 hb-mb-6 hb-text-sm hb-text-gray-600">
+                        Chỉ khách hàng đã mua sản phẩm mới được viết đánh giá.
+                    </div>
+                @endif
+
+                {{-- Danh sách đánh giá --}}
+                @forelse($reviews as $review)
+                    <div @class([
+                        'p-4 hb-rounded-xl hb-border hb-mb-3',
+                        'hb-bg-rose-50 hb-border-rose-200' => auth()->id() === $review->user_id,
+                        'hb-bg-white hb-border-gray-200' => auth()->id() !== $review->user_id,
+                    ])>
+                        <div class="d-flex justify-content-between align-items-start gap-3 flex-wrap hb-mb-2">
+                            <div class="d-flex align-items-center gap-2">
+                                <div class="hb-review-avatar">{{ mb_strtoupper(mb_substr($review->user?->name ?? 'K', 0, 1)) }}</div>
+                                <div>
+                                    <div class="d-flex align-items-center gap-2 flex-wrap">
+                                        <span class="hb-text-sm hb-font-bold hb-text-gray-900">{{ $review->user?->name ?? 'Khách hàng' }}</span>
+                                        <span class="hb-text-10px fw-semibold hb-text-emerald-700 hb-bg-emerald-50 hb-px-2 hb-py-0_5 rounded-pill hb-border hb-border-emerald-200">Đã mua hàng</span>
+                                        @if(auth()->id() === $review->user_id)
+                                            <span class="hb-text-10px fw-semibold hb-text-rose-600">Đánh giá của bạn</span>
+                                        @endif
+                                    </div>
+                                    <div class="hb-text-xs hb-text-gray-400">{{ $review->created_at?->format('d/m/Y H:i') }}</div>
+                                </div>
+                            </div>
+                            <div class="d-flex hb-gap-0_5">
+                                @for($i = 1; $i <= 5; $i++)
+                                    <i data-icon="BsStarFill" data-size="14" class="{{ $i <= $review->rating ? 'hb-text-amber-400' : 'hb-text-gray-300' }}"></i>
+                                @endfor
+                            </div>
+                        </div>
+
+                        <p class="hb-text-sm hb-text-gray-700 hb-mb-0 hb-whitespace-pre-line">{!! nl2br(e($review->comment)) !!}</p>
+
+                        @if($review->admin_reply)
+                            <div class="hb-mt-3 p-3 hb-rounded-lg hb-bg-gray-50 hb-border hb-border-gray-200">
+                                <div class="d-flex align-items-center gap-2 hb-mb-1">
+                                    <span class="hb-text-xs hb-font-bold hb-text-rose-600">Phản hồi từ Shop</span>
+                                    @if($review->replied_at)
+                                        <span class="hb-text-10px hb-text-gray-400">• {{ $review->replied_at->format('d/m/Y H:i') }}</span>
+                                    @endif
+                                </div>
+                                <p class="hb-text-sm hb-text-gray-600 hb-mb-0 hb-whitespace-pre-line">{!! nl2br(e($review->admin_reply)) !!}</p>
+                            </div>
+                        @endif
+                    </div>
+                @empty
+                    <div class="p-5 text-center hb-rounded-xl hb-bg-gray-50 hb-border hb-border-gray-200">
+                        <i data-icon="BsStarFill" data-size="28" class="hb-text-gray-300 d-block mx-auto hb-mb-2"></i>
+                        <p class="hb-text-sm hb-text-gray-500 mb-0">Chưa có đánh giá nào cho sản phẩm này.</p>
+                    </div>
+                @endforelse
             </div>
         </div>
 

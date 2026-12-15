@@ -96,33 +96,47 @@ class Lab9SocialLoginTest extends TestCase
         $this->assertDatabaseCount('users', 2);
     }
 
-    public function test_existing_password_account_is_not_taken_over(): void
+    public function test_existing_customer_can_login_with_verified_google_email(): void
     {
-        User::factory()->create(['email' => 'cu@test.vn']);
+        $user = User::factory()->create(['email' => 'cu@test.vn']);
         $this->fakeProvider('google', 'cu@test.vn');
 
-        $this->visitCallback('google')
+        $this->visitCallback('google')->assertRedirect(route('home'));
+        $this->assertAuthenticatedAs($user);
+    }
+
+    public function test_existing_customer_cannot_link_facebook_without_matching_social_id(): void
+    {
+        User::factory()->create(['email' => 'cu@test.vn']);
+        $this->fakeProvider('facebook', 'cu@test.vn');
+
+        $this->visitCallback('facebook')
             ->assertRedirect(route('login'))
             ->assertSessionHasErrors(['login' => 'Email này đã có tài khoản. Vui lòng đăng nhập bằng mật khẩu.']);
         $this->assertGuest();
     }
 
-    public function test_same_email_with_another_social_id_is_refused(): void
+    public function test_same_email_with_another_facebook_id_is_refused(): void
     {
-        $this->fakeProvider('google', 'g@test.vn', ['1001', '2002']);
-        $this->visitCallback('google')->assertRedirect(route('home'));
+        $this->fakeProvider('facebook', 'f@test.vn', ['1001', '2002']);
+        $this->visitCallback('facebook')->assertRedirect(route('home'));
         $this->post(route('logout'));
 
-        $this->visitCallback('google')->assertSessionHasErrors('login');
+        $this->visitCallback('facebook')->assertSessionHasErrors('login');
         $this->assertGuest();
     }
 
-    public function test_admin_and_staff_cannot_login_with_social_account(): void
+    public function test_admin_and_staff_can_login_with_verified_google_but_not_facebook(): void
     {
-        User::factory()->admin()->create(['email' => 'sep@test.vn']);
-        $this->fakeProvider('google', 'sep@test.vn');
+        $admin = User::factory()->admin()->create(['email' => 'sep@test.vn']);
 
-        $this->visitCallback('google')
+        $this->fakeProvider('google', 'sep@test.vn');
+        $this->visitCallback('google')->assertRedirect(route('home'));
+        $this->assertAuthenticatedAs($admin);
+        $this->post(route('logout'));
+
+        $this->fakeProvider('facebook', 'sep@test.vn');
+        $this->visitCallback('facebook')
             ->assertSessionHasErrors(['login' => 'Tài khoản quản trị / nhân viên vui lòng đăng nhập bằng mật khẩu.']);
         $this->assertGuest();
     }
