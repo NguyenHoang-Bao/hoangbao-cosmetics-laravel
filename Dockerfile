@@ -5,8 +5,11 @@ RUN apt-get update && apt-get install -y \
     git unzip curl libpng-dev libjpeg62-turbo-dev libfreetype6-dev libzip-dev libonig-dev \
     && docker-php-ext-configure gd --with-freetype --with-jpeg \
     && docker-php-ext-install pdo_mysql mbstring gd zip bcmath \
-    && a2enmod rewrite \
     && rm -rf /var/lib/apt/lists/*
+
+# Chỉ dùng 1 MPM (prefork) để Apache không báo "More than one MPM loaded"
+RUN a2dismod mpm_event mpm_worker || true \
+    && a2enmod mpm_prefork rewrite
 
 # Cấu hình Apache trỏ DocumentRoot về thư mục public/ của Laravel
 ENV APACHE_DOCUMENT_ROOT=/var/www/html/public
